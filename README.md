@@ -1,4 +1,4 @@
-# Seldon
+![Seldon](https://raw.githubusercontent.com/crenshawdev/foundation/main/assets/seldon/seldon-banner.png)
 
 Seldon is a Claude Code plugin that does the design work before [Cadence](https://github.com/crenshawdev/cadence) builds anything. It interviews you about what you want to build, then writes a brief, a PRD, an architecture spine and a set of epics. Cadence turns each epic into a phase and builds it.
 
