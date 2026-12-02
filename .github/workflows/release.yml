@@ -41,10 +41,11 @@ jobs:
         run: |
           set -euo pipefail
           ver="${GITHUB_REF_NAME#v}"
-          awk -v ver="$ver" '
-            $0 ~ "^## \\[" ver "\\]" { f = 1; next }
-            f && /^## \[/ { exit }
-            f && !/^\[[^]]+\]: *http/ { print }
+          # index() rather than a regex, since tests/workflows.test.mjs refuses any backslash here
+          awk -v head="## [${ver}]" '
+            index($0, head) == 1 { f = 1; next }
+            f && index($0, "## [") == 1 { exit }
+            f && !(index($0, "[") == 1 && index($0, "]: http") > 0) { print }
           ' CHANGELOG.md > RELEASE_NOTES.md
           if [ ! -s RELEASE_NOTES.md ]; then
             echo "::error::CHANGELOG.md has no section for ${ver}"
@@ -56,5 +57,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md --verify-tag --latest
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md --verify-tag --latest
