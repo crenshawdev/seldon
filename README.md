@@ -40,7 +40,7 @@ Update with `/plugin update seldon@foundation`.
 
 This repository is also its own marketplace, and an install from it, `seldon@seldon`, keeps working and keeps getting updates. If you switch to Foundation, run `/plugin uninstall seldon@seldon` first, so only one of them is enabled.
 
-## Using it
+## Usage
 
 Run `/seldon` (`/seldon:seldon` also works) followed by whatever you have: the idea, notes, a half-written spec.
 
