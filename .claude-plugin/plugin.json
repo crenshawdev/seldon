@@ -17,6 +17,14 @@
     "design",
     "architecture",
     "requirements",
-    "claude-code"
+    "claude-code",
+    "prd",
+    "epics",
+    "product-brief",
+    "software-architecture",
+    "spec-driven-development",
+    "requirements-gathering",
+    "design-doc",
+    "agile"
   ]
 }
