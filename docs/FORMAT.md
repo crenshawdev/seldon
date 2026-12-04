@@ -129,7 +129,7 @@ Each refusal in the brief's `## What it refuses` carries into `## Non-goals` in 
 - The PRD keeps exactly its five sections. Refusals go in `## Non-goals`, never in a section of their own.
 - `## Non-goals` can hold other non-goals too, each under the quote-or-tag rule (see "In the PRD", under "The user's own words").
 - When the brief refuses nothing, its refusal section holds only the user's quote saying so. No refusal is carried, and Seldon invents none.
-- The check reads `## Non-goals` only for being present and not empty, and doesn't read its bullets.
+- The check requires the section present and not empty, and holds each `- ` bullet in it to the quote-or-tag rule. It reads nothing else in a bullet.
 
 ## spine.md
 
@@ -205,6 +205,7 @@ Each epic carries six fields, each once and in this order. A field starts on a l
 ```
 
 - At least one more item is the epic's own. The integrated item can sit anywhere in the list.
+- The check holds one item to those exact words, with nothing else on its line, a tag included. An epic without it fails with a line that starts `epics.md: E-02: Done when: no item is the integrated item` and then gives the words.
 - Items are free text, so the tag is allowed in them and not required (see "The [ASSUMPTION] tag").
 
 Three fields hold IDs, written plainly (not bolded) and separated by commas:
@@ -219,7 +220,32 @@ Three fields hold IDs, written plainly (not bolded) and separated by commas:
 - `**Depends on:**` names only epics whose headings come earlier in the file, or `None`.
 - The requirements and spine decisions an epic names are declared in `prd.md` and `spine.md`.
 
-The check reads the spelling of all three ID fields, holds `**Requirements:**` to at most 5 IDs and holds `**Depends on:**` to earlier epics. Whether a requirement or spine ID is declared in `prd.md` or `spine.md` is a cross-reference between files, which a later trace check covers.
+The check reads the spelling of all three ID fields, holds `**Requirements:**` to at most 5 IDs and holds `**Depends on:**` to earlier epics. It also follows the other two fields into `prd.md` and `spine.md` (see "The trace").
+
+### The trace
+
+The epics are the last link in the chain, so every ID in them leads somewhere, and nothing declared above them is left without an epic:
+
+- Every requirement an epic names is declared in `prd.md`, on a requirement bullet. An ID on the PRD's `Retired:` line is no requirement.
+- Every requirement `prd.md` declares, non-functional ones included, is on exactly one epic.
+- Every spine decision an epic cites is a decision in `spine.md`.
+- Every decision in `spine.md` is cited by at least one epic. Cadence's `/cad-context` locks an epic's cited decisions for the phase built from it, so a decision no epic cites is locked nowhere.
+- Every epic cites every `design approach`, `stack` and `hosting` decision, so every phase gets those locked.
+
+The check holds all five, in the full check and in `--epics`. Each line names the epic, or the ID that was left out:
+
+```
+epics.md: E-03: Requirements: "LOAN-09" is not a requirement in prd.md
+epics.md: LOAN-03: Requirements: no epic lists this requirement
+epics.md: CAT-01: Requirements: listed more than once (E-01, E-03)
+epics.md: E-01: Spine decisions: "S-09" is not a decision in spine.md
+epics.md: S-07: Spine decisions: no epic cites this decision
+epics.md: E-03: Spine decisions: missing S-04, a stack decision every epic cites
+```
+
+The trace runs only once `epics.md` passes its own rules, so a missing field is reported as that and not as every ID in it going astray.
+
+It reads `prd.md` and `spine.md` from the same folder, and takes each on its own. A file that isn't there or can't be read isn't traced into. Neither is one that fails a rule of its own other than quote-or-tag, the stamp and the `Retired:` line, because its IDs can't be trusted, and the full check names that file's problems itself.
 
 ## IDs are stable
 
@@ -234,7 +260,7 @@ Retired: CAT-03, LOAN-02
 - The IDs are plain, not bold, separated by commas and listed in the order they were retired.
 - The line is absent until an ID is retired. A later retirement extends the same line.
 - A retired ID is never reused, by a requirement or a non-functional requirement, because IDs carry into Cadence's `REQUIREMENTS.md` unchanged. On a project under Cadence, a new requirement ID never takes a number at or below the project's highest for its prefix either (see "The project's IDs").
-- The check reads only `- ` bullets in the requirement sections, so to it this line is prose.
+- The check's bullet reader takes only `- ` bullets in the requirement sections, so to it this line is prose. The check reads the line for one thing: an ID on it that a requirement bullet still declares fails, as `prd.md: CAT-03: Retired: a retired ID is in use again`.
 
 When a spine rerun drops a decision, `spine.md` keeps its ID on one prose line directly under the `# ` title, or under the stamp line when there is one (see "Stamps"), before the first `## ` decision:
 
@@ -244,7 +270,7 @@ Retired: S-03
 
 - The rules are the PRD line's: the IDs are plain and separated by commas, in the order they were retired. The line is absent until the first retirement, and a later one extends it.
 - A retired ID is never reused, because the epics and the phases built from them cite decisions by ID.
-- To the check this is text before the first decision. Below the title, the only line the check reads there is one that starts with `Built from:`, which it holds to the stamp's form (see "Stamps").
+- To the check this is text before the first decision. Below the title it reads two lines there: one that starts with `Built from:`, which it holds to the stamp's form (see "Stamps"), and this one, where an ID a decision still declares fails, as `spine.md: S-03: Retired: a retired ID is in use again`.
 
 When an epics rerun drops an epic, `epics.md` keeps its ID on one prose line directly under the `# ` title, or under the stamp line when there is one, before the first `## ` epic:
 
@@ -255,7 +281,7 @@ Retired: E-03
 - The rules are the spine line's: the IDs are plain and separated by commas, in the order they were retired. The line is absent until the first retirement, and a later one extends it.
 - A retired ID is never reused, because Cadence's phases are built from the epics by ID.
 - It sits under the title because after the last epic the check would read it as part of that epic's last field.
-- To the check this is text before the first epic. Below the title, the only line the check reads there is one that starts with `Built from:`, which it holds to the stamp's form (see "Stamps").
+- To the check this is text before the first epic. Below the title it reads two lines there: one that starts with `Built from:`, which it holds to the stamp's form (see "Stamps"), and this one, where an ID an epic still declares fails, as `epics.md: E-03: Retired: a retired ID is in use again`.
 
 Spine decisions and epics use a one-letter prefix on purpose. Cadence's audit admits only a prefix of 2 to 8 characters before the dash as a requirement ID, so it never counts `S-01` or `E-01` as a requirement.
 
@@ -290,7 +316,7 @@ On the fast path Seldon drafts with guesses, and it tags each one so a reader ca
 
 Tagged text is a guess Seldon made that the user hasn't confirmed, and a reader treats it as one to confirm. Untagged text is the user's own, or a design document's or the existing code's when its quote names a source file (see "The user's own words").
 
-In the free-text places above, `lib/check.mjs` neither requires nor rejects the tag, so text there checks the same with or without it. The tag on its own isn't text, so a section body or field holding only the tag is empty.
+In the free-text places above, `lib/check.mjs` never rejects the tag. It requires one only where the quote-or-tag rule holds and there's no quote: on a PRD requirement or non-goal, and in a spine decision (see "The user's own words"). The tag on its own isn't text, so a section body or field holding only the tag is empty.
 
 ```
 A treasurer closes the month in under ten minutes. [ASSUMPTION]
@@ -307,7 +333,7 @@ When Seldon writes an item in `brief.md` from the user's own words, the item kee
 - When one answer feeds several items, each item quotes the part of it that item rests on, as one run of the user's exact words.
 - An item with no source words is a guess, so it carries `[ASSUMPTION]` and no quote.
 
-The check neither requires nor rejects a quoted line. To the check it's body text.
+In `brief.md` the check neither requires nor rejects a quoted line. To the check it's body text.
 
 ```
 - It won't take reservations, because a tool goes to whoever is at the counter.
@@ -342,7 +368,9 @@ A PRD quote comes from one of two sources:
 
 The brief's item text is Seldon's wording, not the user's, so it's never a quote source. A requirement with no source words is a guess and carries the tag, never inside the bold ID span (see "The [ASSUMPTION] tag").
 
-`## User journeys` and `## MVP scope` aren't held to this rule. In the PRD, as in the brief, the check neither requires nor rejects a quoted line.
+`## User journeys` and `## MVP scope` aren't held to this rule.
+
+The check holds it on every requirement bullet and on every `- ` bullet in `## Non-goals`: the bullet's own line carries the tag, or the line right under it starts with `  > `. One with neither fails, for example `prd.md: CAT-02: Requirements: no "  > " quote under it and no [ASSUMPTION] tag`. The check doesn't read where a quote's words came from.
 
 ```
 - **LEDG-01**: A treasurer records a payment against a member.
@@ -365,7 +393,9 @@ A spine quote comes from one of three sources, and nowhere else:
 
 A convention quoted from the code carries no `[ASSUMPTION]`, because what the code shows isn't a guess.
 
-The brief's item text and the PRD's text are Seldon's wording, not the user's, so neither is ever a quote source. In the spine, as in the brief and the PRD, the check neither requires nor rejects a quoted line or a tag.
+The brief's item text and the PRD's text are Seldon's wording, not the user's, so neither is ever a quote source.
+
+The check holds the rule on every decision: its body has a line that starts with `> `, or the tag on a line other than the `Kind:` line. One with neither fails, as `spine.md: S-04: decision: no "> " quote and no [ASSUMPTION] tag`. As in the PRD, the check doesn't read where a quote's words came from.
 
 ```
 ## S-01: Payments are the only stored truth
@@ -394,7 +424,7 @@ node lib/check.mjs <dir>
 - It exits 1 when anything doesn't conform, and prints one line per problem, every problem it finds rather than the first. Each line names the file, then the epic or decision ID when there is one, then the section or field, then what's wrong, for example `epics.md: E-02: Done when: missing field`.
 - It exits 2 when the directory argument is missing or isn't a directory.
 
-The check covers what this document defines and nothing more. It holds each epic to the three epic limits: at most 5 requirement IDs, 2 to 5 done-when items, and `**Depends on:**` naming only earlier epics. It doesn't trace requirements into epics.
+The check covers what this document defines and nothing more. It holds each epic to the three epic limits: at most 5 requirement IDs, 2 to 5 done-when items, and `**Depends on:**` naming only earlier epics. It holds the integrated item's words, the quote-or-tag rule in the PRD and the spine, and each `Retired:` line. Then it runs the trace from the epics into the PRD and the spine (see "The trace").
 
 In `prd.md`, `spine.md` and `epics.md` it holds a stamp line, when the file has one, to its exact form, and compares no hashes (see "Stamps"). A file with no stamp passes, and so does a stale one. A malformed stamp fails, for example `prd.md: Built from: "Built from: brief.md sha256:ZZ" is not a "Built from: brief.md sha256:<16 lowercase hex digits>" stamp`, and a second stamp line fails as `prd.md: Built from: line appears more than once`.
 
@@ -450,7 +480,7 @@ node lib/check.mjs --epics <dir>
 
 This is for the epics step, which has written the epics and needs to check what it wrote. The step runs this mode, never the full check.
 
-- It reads only `<dir>/epics.md` and holds it to the epics rules above. Whether the other three files exist doesn't matter.
+- It holds `<dir>/epics.md` to the epics rules above, then runs the trace into `<dir>/prd.md` and `<dir>/spine.md`, whichever of them are there (see "The trace"). Every problem it reports is in `epics.md`, the one file the step can fix. Whether the brief exists doesn't matter, and a folder holding only the epics still passes, with no trace.
 - It holds a stamp line, when the file has one, to its exact form, and compares no hashes (see "Stamps").
 - It exits 0 when the epics conform, and prints one line: `seldon check: epics.md conforms`.
 - Otherwise it reports exactly as the full check does. It exits 1 with one line per problem, and prints `epics.md: missing file` when there's no epics file. It exits 2 when the directory argument is missing or isn't a directory.

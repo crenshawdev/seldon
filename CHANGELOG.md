@@ -5,6 +5,24 @@ All notable changes to Seldon are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **The check reads across the documents.** `lib/check.mjs --epics` used to
+  check only the shape of `epics.md`. It now also follows each epic's IDs into
+  `prd.md` and `spine.md`. It fails when a requirement is on no epic or on more
+  than one, when an epic names a requirement or a spine decision that isn't
+  declared, when no epic cites a spine decision, and when an epic leaves out a
+  `design approach`, `stack` or `hosting` decision. It also holds each epic's
+  done-when list to the integrated item's exact words.
+- **Quote-or-tag is checked.** `--prd` and `--spine` fail a requirement, a
+  non-goal or a decision that carries neither a quote nor `[ASSUMPTION]`.
+- **A retired ID can't come back.** The PRD, spine and epics checks each fail
+  an ID that's on the file's `Retired:` line and declared again.
+
+A design an earlier version wrote that breaks one of these rules fails the next
+time its step runs, and the step fixes what the check names, as it does any
+other problem.
+
 ## [0.2.0] - 2026-11-27
 
 The version stayed at 0.1.0 while the changes below landed, so an existing
