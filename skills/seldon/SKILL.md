@@ -1429,8 +1429,8 @@ built from it, so:
 - Every epic cites every `design approach`, `stack` and `hosting` decision.
 - A split's epics on both sides cite the boundary, as "The epics step" says.
 - Cite only S- IDs that are decisions in `spine.md`, and list only
-  requirement IDs that `prd.md` declares. The check reads how an ID is
-  spelled, never whether it's declared, so this rule is yours to keep.
+  requirement IDs that `prd.md` declares. The epics check holds this rule
+  and the first two above, and names each ID that breaks one.
 
 ```
 # Gristmill - epics

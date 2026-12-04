@@ -79,12 +79,18 @@ const proseRequirements = (s) => s.replace(/(## Requirements\n)([^]*?)(?=## Non-
   (_, head, body) => `${head}Volunteers run the counter.\n${body.replace(/^(- |  ).*\n/gm, '')}`);
 
 const INTEGRATED = '- Everything built so far, this epic included, works end to end, with every test passing and nothing half-built showing.\n';
+const noIntegrated = (id) => `epics.md: ${id}: Done when: no item is the integrated item, ${JSON.stringify(INTEGRATED.trimEnd())}`;
+const UNSOURCED = 'no "  > " quote under it and no [ASSUMPTION] tag';
+
+// One more decision on the end of the spine, which no sample epic cites.
+const uncited = (s) => `${s}\n## S-07: Photos are stored as files\nKind: who owns shared data\nThe catalog owns the tool photos, and nothing else writes them. [ASSUMPTION]\n`;
 
 // The epic limits, as edits to the epics file alone, so the full check and --epics can share them.
 const epicLimits = {
   sixIds: [inEpic('E-02', (s) => s.replace('NFR-01, NFR-02\n', 'NFR-01, NFR-02, CAT-01, CAT-02\n')),
     'epics.md: E-02: Requirements: 6 IDs, expected at most 5'],
-  oneItem: [inEpic('E-03', (s) => s.replace(INTEGRATED, '')), 'epics.md: E-03: Done when: 1 item, expected 2 to 5'],
+  // The epic's own item goes, not the integrated one, so the count is the only thing wrong.
+  oneItem: [inEpic('E-03', (s) => s.replace('- Each loan due tomorrow gets exactly one reminder email.\n', '')), 'epics.md: E-03: Done when: 1 item, expected 2 to 5'],
   sixItems: [inEpic('E-02', (s) => s.replace('**Done when:**\n', '**Done when:**\n- A volunteer sees every open loan.\n- A member sees their own loans.\n')),
     'epics.md: E-02: Done when: 6 items, expected 2 to 5'],
   laterEpic: [inEpic('E-01', (s) => s.replace('**Depends on:** None', '**Depends on:** E-02')),
@@ -164,10 +170,50 @@ const cases = [
   ['an epic with 6 done-when items', (dir) => edit(dir, 'epics.md', epicLimits.sixItems[0]), [epicLimits.sixItems[1]]],
   // The one-line form: label-line text is no item, so this done-when has none.
   ['a done-when only on its label line', (dir) => edit(dir, 'epics.md', inEpic('E-03', (s) => s.replace(/\*\*Done when:\*\*\n- (.*)\n- .*\n/, '**Done when:** $1\n'))),
-    ['epics.md: E-03: Done when: 0 items, expected 2 to 5']],
+    ['epics.md: E-03: Done when: 0 items, expected 2 to 5', noIntegrated('E-03')]],
+  ['an epic with no integrated item', (dir) => edit(dir, 'epics.md', inEpic('E-02', (s) => s.replace(INTEGRATED, '- Everything works.\n'))), [noIntegrated('E-02')]],
+  // Exact words: a tag on the end makes it another item.
+  ['an integrated item with a tag on it', (dir) => edit(dir, 'epics.md', inEpic('E-01', (s) => s.replace(INTEGRATED, `${INTEGRATED.trimEnd()} [ASSUMPTION]\n`))),
+    [noIntegrated('E-01')]],
   ['an epic depending on a later one', (dir) => edit(dir, 'epics.md', epicLimits.laterEpic[0]), [epicLimits.laterEpic[1]]],
   ['an epic depending on an ID no epic has', (dir) => edit(dir, 'epics.md', inEpic('E-02', (s) => s.replace('**Depends on:** E-01', '**Depends on:** E-09'))),
     ['epics.md: E-02: Depends on: "E-09" is not an epic earlier in the file']],
+  // Quote-or-tag: the user's words under it, or the tag on it.
+  ['a requirement with neither a quote nor a tag', (dir) => edit(dir, 'prd.md', (s) => s.replace('  > a catalog members can look at from home\n', '')),
+    [`prd.md: CAT-02: Requirements: ${UNSOURCED}`]],
+  ['a non-functional requirement with neither a quote nor a tag',
+    (dir) => edit(dir, 'prd.md', (s) => s.replace('visible only to volunteers. [ASSUMPTION]', 'visible only to volunteers.')),
+    [`prd.md: NFR-02: Non-functional requirements: ${UNSOURCED}`]],
+  ['a quote that is not indented under its bullet', (dir) => edit(dir, 'prd.md', (s) => s.replace('  > check tools out and back in', '> check tools out and back in')),
+    [`prd.md: LOAN-02: Requirements: ${UNSOURCED}`]],
+  ['a non-goal with neither a quote nor a tag', (dir) => edit(dir, 'prd.md', (s) => s.replace("  > it's free for members, and none of us has time to deal with money\n", '')),
+    [`prd.md: Non-goals: "- It won't charge fees, because the library is free to its members and handling money is work the volunteers don't have time for." has ${UNSOURCED}`]],
+  ['a decision with neither a quote nor a tag', (dir) => edit(dir, 'spine.md', (s) => s.replace('one SQLite database file. [ASSUMPTION]', 'one SQLite database file.')),
+    ['spine.md: S-04: decision: no "> " quote and no [ASSUMPTION] tag']],
+  // A retired ID stays retired, in each file that has a Retired line.
+  ['a retired requirement ID in use again', (dir) => edit(dir, 'prd.md', (s) => s.replace('## Requirements\n', '## Requirements\nRetired: CAT-03, NFR-02\n')),
+    ['prd.md: NFR-02: Retired: a retired ID is in use again']],
+  ['a retired decision ID in use again', (dir) => edit(dir, 'spine.md', (s) => s.replace(/^(# .*\n)/, '$1Retired: S-02\n')),
+    ['spine.md: S-02: Retired: a retired ID is in use again']],
+  ['a retired epic ID in use again', (dir) => edit(dir, 'epics.md', (s) => s.replace(/^(# .*\n)/, '$1Retired: E-02, E-09\n')),
+    ['epics.md: E-02: Retired: a retired ID is in use again']],
+  // The trace: every ID an epic names is declared beside it, and nothing declared is left out.
+  ['an epic naming a requirement the PRD does not declare', (dir) => edit(dir, 'epics.md', inEpic('E-03', (s) => s.replace('**Requirements:** LOAN-03', '**Requirements:** LOAN-09'))),
+    ['epics.md: E-03: Requirements: "LOAN-09" is not a requirement in prd.md', 'epics.md: LOAN-03: Requirements: no epic lists this requirement']],
+  ['a requirement on two epics', (dir) => edit(dir, 'epics.md', inEpic('E-03', (s) => s.replace('**Requirements:** LOAN-03', '**Requirements:** LOAN-03, CAT-01'))),
+    ['epics.md: CAT-01: Requirements: listed more than once (E-01, E-03)']],
+  ['an epic naming a retired requirement', (dir) => edit(dir, 'prd.md', (s) => s.replace('## Requirements\n', '## Requirements\nRetired: LOAN-03\n')
+    .replace("- **LOAN-03**: A member gets an email reminder the day before a loan is due.\n  > a reminder when something's due\n", '')),
+  ['epics.md: E-03: Requirements: "LOAN-03" is not a requirement in prd.md']],
+  ['an epic citing a decision the spine does not hold', (dir) => edit(dir, 'epics.md', inEpic('E-01', (s) => s.replace('S-05, S-06', 'S-05, S-09'))),
+    ['epics.md: E-01: Spine decisions: "S-09" is not a decision in spine.md']],
+  ['a decision no epic cites', (dir) => edit(dir, 'spine.md', uncited), ['epics.md: S-07: Spine decisions: no epic cites this decision']],
+  ['an epic leaving out the stack decision', (dir) => edit(dir, 'epics.md', inEpic('E-03', (s) => s.replace('S-03, S-04, S-05', 'S-03, S-05'))),
+    ['epics.md: E-03: Spine decisions: missing S-04, a stack decision every epic cites']],
+  ['an epic citing no decision under a spine that has some', (dir) => edit(dir, 'epics.md', inEpic('E-03', (s) => s.replace(/^\*\*Spine decisions:\*\*.*$/m, '**Spine decisions:** None'))),
+    ['epics.md: E-03: Spine decisions: missing S-02, a design approach decision every epic cites',
+      'epics.md: E-03: Spine decisions: missing S-04, a stack decision every epic cites',
+      'epics.md: E-03: Spine decisions: missing S-05, a hosting decision every epic cites']],
 ];
 
 for (const [name, breakIt, expected] of cases) {
@@ -203,7 +249,9 @@ test('an epic may depend on a higher-numbered epic placed before it', (t) => {
   const dir = copy(t);
   const e04 = `## E-04: Categories\n**Outcome:** Volunteers group tools into categories.\n**Boundaries:** Categories only.\n**Done when:**\n`
     + `- A volunteer can add a category.\n${INTEGRATED}**Depends on:** E-01\n**Requirements:** CAT-02\n**Spine decisions:** S-02, S-04, S-05\n\n`;
-  edit(dir, 'epics.md', (s) => s.replace('## E-02: Lending', `${e04}## E-02: Lending`).replace('**Depends on:** E-01\n**Requirements:** LOAN-01', '**Depends on:** E-04\n**Requirements:** LOAN-01'));
+  // CAT-02 moves to the new epic, since a requirement sits on exactly one.
+  edit(dir, 'epics.md', (s) => s.replace('## E-02: Lending', `${e04}## E-02: Lending`).replace('**Depends on:** E-01\n**Requirements:** LOAN-01', '**Depends on:** E-04\n**Requirements:** LOAN-01')
+    .replace('**Requirements:** CAT-01, CAT-02', '**Requirements:** CAT-01'));
   assert.deepEqual(checkDir(dir), []);
 });
 
@@ -373,6 +421,69 @@ for (const [name, [change, expected]] of Object.entries(epicLimits)) {
     assert.equal(r.stdout.trim(), expected);
   });
 }
+
+const strayRequirement = inEpic('E-03', (s) => s.replace('**Requirements:** LOAN-03', '**Requirements:** LOAN-09'));
+
+test('--epics traces into the prd.md and spine.md beside it, and exits 1 naming each stray ID', (t) => {
+  const dir = copy(t);
+  edit(dir, 'epics.md', strayRequirement);
+  edit(dir, 'spine.md', uncited);
+  const r = run('--epics', dir);
+  assert.equal(r.status, 1);
+  assert.deepEqual(r.stdout.trim().split('\n'), [
+    'epics.md: E-03: Requirements: "LOAN-09" is not a requirement in prd.md',
+    'epics.md: LOAN-03: Requirements: no epic lists this requirement',
+    'epics.md: S-07: Spine decisions: no epic cites this decision',
+  ]);
+});
+
+test('--epics traces into whichever of the two is there', (t) => {
+  const dir = only(t, 'epics.md');
+  cpSync(join(samples, 'spine.md'), join(dir, 'spine.md'));
+  edit(dir, 'epics.md', strayRequirement);
+  edit(dir, 'spine.md', uncited);
+  const r = run('--epics', dir);
+  assert.equal(r.status, 1);
+  assert.equal(r.stdout.trim(), 'epics.md: S-07: Spine decisions: no epic cites this decision');
+});
+
+// The epics step can only edit epics.md, so a PRD it can't trust must not hand it a problem it can't fix.
+test("--epics runs no trace into a PRD that fails its own rules, or one it can't read", (t) => {
+  const broken = copy(t);
+  edit(broken, 'prd.md', (s) => s.replace('- **LOAN-03**:', '- **LOAN-03:**'));
+  const r = run('--epics', broken);
+  assert.equal(r.status, 0, r.stdout);
+  assert.equal(r.stdout.trim(), EPICS_OK_LINE);
+  const folder = copy(t);
+  rmSync(join(folder, 'prd.md'));
+  mkdirSync(join(folder, 'prd.md'));
+  edit(folder, 'epics.md', strayRequirement);
+  const unread = run('--epics', folder);
+  assert.equal(unread.status, 0, unread.stdout);
+  assert.equal(unread.stdout.trim(), EPICS_OK_LINE);
+});
+
+// A PRD missing a quote still declares its IDs, so the trace goes ahead.
+test('--epics still traces into a PRD whose only fault is a missing quote', (t) => {
+  const dir = copy(t);
+  edit(dir, 'prd.md', (s) => s.replace('  > a catalog members can look at from home\n', ''));
+  edit(dir, 'epics.md', strayRequirement);
+  const r = run('--epics', dir);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /"LOAN-09" is not a requirement in prd\.md/);
+});
+
+test('--prd and --spine hold quote-or-tag on their own file', (t) => {
+  const dir = copy(t);
+  edit(dir, 'prd.md', (s) => s.replace('  > a catalog members can look at from home\n', ''));
+  edit(dir, 'spine.md', (s) => s.replace('one SQLite database file. [ASSUMPTION]', 'one SQLite database file.'));
+  const prd = run('--prd', dir);
+  assert.equal(prd.status, 1);
+  assert.equal(prd.stdout.trim(), `prd.md: CAT-02: Requirements: ${UNSOURCED}`);
+  const spine = run('--spine', dir);
+  assert.equal(spine.status, 1);
+  assert.equal(spine.stdout.trim(), 'spine.md: S-04: decision: no "> " quote and no [ASSUMPTION] tag');
+});
 
 test('--epics on a folder with no epics exits 1 with a missing file', (t) => {
   const r = run('--epics', temp(t));
