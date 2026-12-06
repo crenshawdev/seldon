@@ -5,6 +5,8 @@ All notable changes to Seldon are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-06
+
 ### Changed
 
 - **The check reads across the documents.** `lib/check.mjs --epics` used to
@@ -22,6 +24,33 @@ All notable changes to Seldon are recorded here. The format follows
 A design an earlier version wrote that breaks one of these rules fails the next
 time its step runs, and the step fixes what the check names, as it does any
 other problem.
+
+### Testing
+
+The full eval suite, all 61 cases, ran against this release on two models.
+
+**Opus 5.5, three runs per case.** 181 of 183 runs passed, and 60 of 61 cases
+passed every run. Both failures are `prd-past-project`, and neither comes from
+Seldon. Inside the eval sandbox every Bash call reports exit code 1, even when
+the command succeeds, because the runner's sandbox settings deny writes to the
+temp folder the shell wrapper uses. In those two runs the model believed the
+false exit code and stopped before drafting the PRD. The check's printed
+output was correct both times. A rerun of the case with the sandboxes kept
+failed the same way in one of three runs.
+
+**Sonnet 5.5, one run per case.** 56 of 61 cases passed. The five failures are
+the model's own, and Opus passed each of these cases in all three runs:
+
+- `full-walk`: before writing the epics, it didn't first say the line that
+  names `spine.md` and `/seldon spine`.
+- `prd-change-conflict`: its reply didn't name the conflicting spine decision,
+  S-03, or end on the exact question asking whether to apply the change anyway.
+- `readiness-agent` and `resume-later`: the reply didn't carry the exact line
+  "The readiness check found nothing to fix."
+- `spine-outside-input`: it asked more than two questions.
+
+One run per case is a single sample, so these are failures seen once, not
+failure rates.
 
 ## [0.2.0] - 2026-11-27
 
@@ -77,4 +106,5 @@ prints the Cadence command that picks the design up. It also designs the next
 body of work in a project already under Cadence, in its own folder, and walks
 the documents built from a changed PRD again.
 
+[0.2.1]: https://github.com/crenshawdev/seldon/releases/tag/v0.2.1
 [0.2.0]: https://github.com/crenshawdev/seldon/releases/tag/v0.2.0
