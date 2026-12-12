@@ -330,11 +330,10 @@ working design by its brief's `# ` title. Before there's a brief, every turn
 names the project the way the dump names it, every coaching question and every
 What it refuses question or re-ask included. A step that reads the brief anyway
 takes the title from that read. Any other route takes it with one Grep for
-`^# ` on the working folder's `brief.md`, never a Read, made after any line the
-route must say before its next tool call, such as a resume or stale line. A
-later turn of a step under way names it as the conversation already does, with
-no tool call. A line that must end a message, such as the `/clear` words or a
-handoff command, keeps its place, and the title goes earlier in the message.
+`^# ` on the working folder's `brief.md`, never a Read. A later turn of a step
+under way names it as the conversation already does, with no tool call. A line
+that must end a message, such as the `/clear` words or a handoff command, keeps
+its place, and the title goes earlier in the message.
 
 A project already under Cadence starts the same way. Whether it's under
 Cadence, and on which of Cadence's two paths, is a question for the path
@@ -388,9 +387,8 @@ empty when they hold nothing but blanks. Then:
   A stale line says in your own words that you're updating that document
   because the file it's built from, named by its path, has changed since it
   was built from it, and that the command it names revises that file instead.
-  Say it on a line of its own, as the first text of your reply, before your
-  next tool call and before you read any document. Never Edit that document
-  until its line is in your reply. The stamp the rerun records comes from this
+  Say it before you read, write or edit any of the design's documents. Never
+  Edit that document until its line is in your reply. The stamp the rerun records comes from this
   same output. With nothing stale, the routes below run.
 - **A brief, no PRD and empty arguments:** this is a resume. Say the PRD
   resume line: you're building the PRD from `.planning/seldon/brief.md`, the
@@ -409,9 +407,7 @@ empty when they hold nothing but blanks. Then:
   resume until that line is in your reply. Then go to "The epics step".
 
   Say each of these three resume lines in your own words, with its path and
-  its command, on a
-  line of its own, as the first text of your reply, before your next tool call
-  and before you read, draft or write anything.
+  its command, before you read, write or edit any of the design's documents.
 - **All four documents, nothing stale, and empty arguments:** write
   nothing, and go to "The readiness check".
 
