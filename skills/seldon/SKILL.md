@@ -330,11 +330,10 @@ working design by its brief's `# ` title. Before there's a brief, every turn
 names the project the way the dump names it, every coaching question and every
 What it refuses question or re-ask included. A step that reads the brief anyway
 takes the title from that read. Any other route takes it with one Grep for
-`^# ` on the working folder's `brief.md`, never a Read, made after any line the
-route must say before its next tool call, such as a resume or stale line. A
-later turn of a step under way names it as the conversation already does, with
-no tool call. A line that must end a message, such as the `/clear` words or a
-handoff command, keeps its place, and the title goes earlier in the message.
+`^# ` on the working folder's `brief.md`, never a Read. A later turn of a step
+under way names it as the conversation already does, with no tool call. A line
+that must end a message, such as the `/clear` words or a handoff command, keeps
+its place, and the title goes earlier in the message.
 
 A project already under Cadence starts the same way. Whether it's under
 Cadence, and on which of Cadence's two paths, is a question for the path
@@ -347,9 +346,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --cadence .planning
 
 `cadence: agile` is Cadence's new path and `cadence: old` its old one, and
 either means the project is under Cadence. `cadence: none` means it isn't.
-Never Read, Grep or Glob for Cadence's files to decide it. On a non-zero exit,
-write and edit nothing, say its line word for word on a line of its own, and
-end your turn with no question. Files in `.planning/` outside
+Never Read, Grep or Glob for Cadence's files to decide it. On any line other
+than those three, write and edit nothing, say that line word for word on a
+line of its own, and end your turn with no question. Files in `.planning/` outside
 `.planning/seldon/`, Cadence's included, don't change where a run starts. With
 no brief a run goes to "The dump", just as on a new project, and writes only
 inside `.planning/seldon/`. The brief step reads none of those files, and the
@@ -388,9 +387,8 @@ empty when they hold nothing but blanks. Then:
   A stale line says in your own words that you're updating that document
   because the file it's built from, named by its path, has changed since it
   was built from it, and that the command it names revises that file instead.
-  Say it on a line of its own, as the first text of your reply, before your
-  next tool call and before you read any document. Never Edit that document
-  until its line is in your reply. The stamp the rerun records comes from this
+  Say it before you read, write or edit any of the design's documents. Never
+  Edit that document until its line is in your reply. The stamp the rerun records comes from this
   same output. With nothing stale, the routes below run.
 - **A brief, no PRD and empty arguments:** this is a resume. Say the PRD
   resume line: you're building the PRD from `.planning/seldon/brief.md`, the
@@ -409,9 +407,7 @@ empty when they hold nothing but blanks. Then:
   resume until that line is in your reply. Then go to "The epics step".
 
   Say each of these three resume lines in your own words, with its path and
-  its command, on a
-  line of its own, as the first text of your reply, before your next tool call
-  and before you read, draft or write anything.
+  its command, before you read, write or edit any of the design's documents.
 - **All four documents, nothing stale, and empty arguments:** write
   nothing, and go to "The readiness check".
 
@@ -487,9 +483,8 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --stale .planning/seldon
 ```
 
 It prints one line per stale link, in chain order, such as
-`stale: spine.md was built from an earlier prd.md`, and exits 1, or
-`seldon check: no stale link` and exits 0. A stale link isn't a problem to fix
-in the file. Then it prints, for each of the three whose parent is there,
+`stale: spine.md was built from an earlier prd.md`, or, with no stale link,
+`seldon check: no stale link`. A stale link isn't a problem to fix in the file. Then it prints, for each of the three whose parent is there,
 the stamp it records if written now, such as
 `stamp for prd.md: Built from: brief.md sha256:c5fe3e61100c2e40`.
 
@@ -744,8 +739,15 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --brief .planning/seldon
 That's the plugin's own installed check, never a `lib/check.mjs` in the
 user's project, which has none.
 
-If it exits 1, fix each problem it names in `brief.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: brief.md conforms`, word for word, fix each
+problem it names in `brief.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
+
+The line the check prints alone decides every check this skill runs: the
+brief, PRD, spine and epics checks, and the stale, IDs and path checks, whose
+steps name the lines that answer them. An exit code the run reports, a failing
+one included, changes nothing once the pass line is printed: don't run the
+check again over it, and don't stop on it.
 
 Then end the step. Every step ends the same way, in your final message:
 
@@ -835,8 +837,9 @@ project's folder, not a design's.
   digits, so the ID after `AUTH-7` is `AUTH-08`. Never renumber an ID already
   in `prd.md`, even one the project now uses: Cadence refuses that clash when
   the design is handed to it.
-- **A non-zero exit:** write and edit nothing, and record no stamp. Say its
-  line word for word, on a line of its own. Then say that you can't number
+- **Neither a `highest for` line nor `seldon check: no project IDs`:** write
+  and edit nothing, and record no stamp. Say the line it printed word for
+  word, on a line of its own. Then say that you can't number
   the design's requirements without reading Cadence's requirements, so
   you've written nothing, and end your turn with no question.
 
@@ -1033,8 +1036,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --prd .planning/seldon
 That's the plugin's own installed check, never a `lib/check.mjs` in the
 user's project, which has none.
 
-If it exits 1, fix each problem it names in `prd.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: prd.md conforms`, word for word, fix each
+problem it names in `prd.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
 
 Then end the step the way "The check" says: name the file you wrote, repeat
 the check's result line word for word on a line of its own, and end your turn
@@ -1048,7 +1052,9 @@ The spine is built from `.planning/seldon/brief.md` and
 Ask whether it's under Cadence here, with the path check as "Where a run
 starts" says, never Read. Under Cadence, also read the files
 outside `.planning/`, with Read, Glob and Grep only, never a shell command,
-enough to find the conventions "What the spine holds" asks for. Otherwise read
+enough to find the conventions "What the spine holds" asks for. To see what's
+there, list the project's files with Glob: a shell listing such as `ls`,
+`find` or `git ls-files` is never run. Otherwise read
 those two files and nothing more. Either way, never read `docs/design/` or any
 other design folder, anything in `.planning/` but this design's brief, PRD and
 spine, the dump, or the earlier conversation, whatever it holds. In the code,
@@ -1262,8 +1268,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --spine .planning/seldon
 That's the plugin's own installed check, never a `lib/check.mjs` in the
 user's project, which has none.
 
-If it exits 1, fix each problem it names in `spine.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: spine.md conforms`, word for word, fix each
+problem it names in `spine.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
 
 Then end the step the way "The check" says: name the file you wrote, repeat
 the check's result line word for word on a line of its own, and end your turn
@@ -1470,8 +1477,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --epics .planning/seldon
 That's the plugin's own installed check, as "The check" says. The epics step
 runs this one, never the full check.
 
-If it exits 1, fix each problem it names in `epics.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: epics.md conforms`, word for word, fix each
+problem it names in `epics.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
 
 Then end the step the way "The check" says: name the file you wrote and repeat
 the check's result line word for word on a line of its own. End your turn on

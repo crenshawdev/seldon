@@ -110,6 +110,22 @@ test('the handoff gives each Cadence path its command, and a new project both, t
   assert.doesNotMatch(arm('cadence: none'), built);
 });
 
+// A model that lists the project with a shell command trips the eval's no-shell trace, so Glob does the listing.
+test('the spine step lists the project with Glob and never runs ls, find or git ls-files', () => {
+  const { body } = readSkill();
+  const heading = '\n## 15. The spine step\n';
+  const start = body.indexOf(heading);
+  assert.ok(start !== -1, 'SKILL.md has no "## 15. The spine step" heading');
+  const paragraph = body.slice(start + heading.length).replace(/^\s+/, '').split(/\n[ \t]*\n/)[0].replace(/\s+/g, ' ');
+  const phrase = "list the project's files with Glob";
+  assert.ok(paragraph.includes(phrase), `the spine step's first paragraph never says: ${phrase}`);
+  for (const listing of ['`ls`', '`find`', '`git ls-files`']) {
+    assert.ok(paragraph.includes(listing), `the spine step's first paragraph never rules out the shell listing ${listing}`);
+  }
+  // The ban is on listings, not on the check, which is the one command this step runs.
+  assert.ok(paragraph.includes('the path check'), 'the spine step\'s first paragraph no longer sends the Cadence question to the path check');
+});
+
 // The loader pastes this run's arguments over every token, so one in prose reads "look at ``" on a bare /seldon.
 test('$ARGUMENTS appears once, on its own line inside the seldon-arguments markers', () => {
   const text = readFileSync(skillPath, 'utf8').replace(/\r\n/g, '\n');

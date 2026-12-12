@@ -94,6 +94,48 @@ With none, Seldon says `The readiness check found nothing to fix.`, asks nothing
 
 When the check can't run, Seldon says it did not run and why, says the design wasn't checked, and still gives the command. The next bare `/seldon` tries the check again.
 
+### Keeping Seldon to its one agent
+
+Seldon's instructions keep it to one agent, `seldon:readiness`. Nothing in Claude Code holds it to that. With no Agent entry in any settings file, a bare `/seldon` starts `seldon:readiness` without asking, and nothing would stop it starting any other agent type the same way.
+
+To have Claude Code refuse the rest, put a `permissions.deny` entry in the project's `.claude/settings.json`. This is the entry for a project with Cadence installed beside Seldon:
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Agent(Explore)",
+      "Agent(Plan)",
+      "Agent(general-purpose)",
+      "Agent(claude)",
+      "Agent(statusline-setup)",
+      "Agent(claude-code-guide)",
+      "Agent(web-fetch)",
+      "Agent(fork)",
+      "Agent(subagent_type:cadence:*)"
+    ]
+  }
+}
+```
+
+- Each built-in agent type gets a name rule, from `Agent(Explore)` to `Agent(web-fetch)`.
+- `Agent(fork)` stops Claude starting a fork of the conversation on its own.
+- Each plugin other than Seldon gets one `Agent(subagent_type:<plugin>:*)` rule, such as `Agent(subagent_type:cadence:*)`. The wildcard covers every agent that plugin has, and any it adds later.
+- Each user or project agent gets a name rule of its own, such as `Agent(my-reviewer)`.
+
+Nothing in the entry may match `seldon:readiness`, so there's no rule for the `seldon` plugin and no bare `Agent(subagent_type:*)`.
+
+To find the agent types to list, run `claude -p` in the project with `--output-format stream-json --verbose` and read the `agents` field of its init event. A name with a colon belongs to a plugin, and a name without one is a built-in, user or project agent. That list never shows `fork`, so `Agent(fork)` always has to be added by hand.
+
+No permission rule allows one agent and denies every other. An allow rule can't carve an exception out of a deny rule, and the `Agent(type, ...)` allowlist only works for an agent running as the main thread under `claude --agent`. So the entry names each type and each plugin, and a plugin installed later, or an agent file added later, is not blocked until you add a rule for it. A `PreToolUse` hook covers those too: one in the same settings file, whose matcher matches the Agent tool, that exits 2 for any `subagent_type` other than `seldon:readiness`. Such a hook also blocks the `web-fetch` subagent, so keep `Agent(web-fetch)` in the deny list beside it and Claude still reads pages.
+
+The entry applies to every session in that project, not only `/seldon`. In every session there:
+
+- Claude can't hand work to Explore, Plan, general-purpose or `claude`.
+- Claude can't start forks.
+- Claude reads web pages by calling WebFetch itself, not through the `web-fetch` subagent. Denying `web-fetch` turns the subagent off and gives the conversation its own `WebFetch` tool back, so reading pages still works.
+- On a project under Cadence, the entry blocks Cadence's own agents too, the planners, executors and reviewers its commands start.
+
 ### The handoff
 
 The handoff is the command for you to run. On a project on Cadence's new path it's `/cad-agile --brief .planning/seldon`, and on one on the old path it's `/cad-phase add --brief .planning/seldon`, each followed by a line saying that if Cadence has already built this design, there's nothing to hand off. On a project not under Cadence it names both ways in, the new path's `/cad-agile --brief .planning/seldon` first and then the old path's `/cad-new-project --brief .planning/seldon`. A design in its own folder gives that folder instead, `.planning/seldon/<name>`.
@@ -136,7 +178,7 @@ The eval cases live in `evals/`. Run them locally from the repository root:
 claude plugin eval . --trust-plugin --no-publish --ablation none --scaffold --allow-tools "Edit(.planning/seldon/**)" "Bash(node $PWD/lib/check.mjs:*)"
 ```
 
-The two `--allow-tools` rules are the whole grant. Seldon can write only inside `.planning/seldon/` and run its own check, though Claude Code may still let a read-only shell command, such as a file listing, through. Run from the root, `$PWD` is this repository, so the rule names the same `lib/check.mjs` the skill runs. For the readiness check, Seldon also starts one agent of its own, `seldon:readiness`, which has Read and nothing else by its own definition in `agents/readiness.md`. Claude Code's grants don't limit which agent a skill may start, so Seldon starting only that one rests on its instructions, and every case that expects the check fails a run that starts any other agent. `readiness-not-run` keeps the agent out with `disallowed_tools` in its `case.yaml`, to check what Seldon says when the check can't run. `--scaffold` runs the case scripts that copy fixtures from `samples/` into the run, and `tests/scaffold.test.mjs` allows them nothing more. Apart from the shebang, `set -euo pipefail` and the line that finds the repository, every line must be `mkdir -p` or `cp [-R]` from `"$repo/samples/..."`, with targets inside the run. Any other line fails the test. So does a `case.yaml` that names its scaffold in a form the test can't read.
+The two `--allow-tools` rules are the whole grant. Seldon can write only inside `.planning/seldon/` and run its own check, though Claude Code may still let a read-only shell command, such as a file listing, through. Run from the root, `$PWD` is this repository, so the rule names the same `lib/check.mjs` the skill runs. For the readiness check, Seldon also starts one agent of its own, `seldon:readiness`, which has Read and nothing else by its own definition in `agents/readiness.md`. Claude Code's grants don't limit which agent a skill may start, so Seldon starting only that one rests on its instructions, and every case that expects the check fails a run that starts any other agent. Outside the evals the start needs no grant either: in one `claude -p` session on Claude Code 2.1.346, pinned to `--permission-mode manual` (its init event reports the mode as `default`) with `--permission-prompts none` and no Agent permission entry in any settings file it loaded, a bare `/seldon` on a design whose four documents were all there and current started `seldon:readiness`, and the agent's report came back. `readiness-not-run` keeps the agent out with `disallowed_tools` in its `case.yaml`, to check what Seldon says when the check can't run. `--scaffold` runs the case scripts that copy fixtures from `samples/` into the run, and `tests/scaffold.test.mjs` allows them nothing more. Apart from the shebang, `set -euo pipefail` and the line that finds the repository, every line must be `mkdir -p` or `cp [-R]` from `"$repo/samples/..."`, with targets inside the run. Any other line fails the test. So does a `case.yaml` that names its scaffold in a form the test can't read.
 
 - `fast-path` gives Seldon a full project description and checks that it recommends the fast path without asking through a menu.
 - `too-small` gives `/seldon` a dump asking for one setting that turns a backup tool's progress bar on or off, and checks that Seldon says on one line that it looks too small to need Seldon and that Cadence can take it directly, still recommends a path, and writes and edits nothing.
