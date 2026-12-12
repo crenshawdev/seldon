@@ -643,3 +643,12 @@ test('each line grader fails a Read of each document it reads, made before the l
     }
   }
 });
+
+// Any other call may come first, such as the title Grep "Designs and the working folder" names.
+test('each line grader passes a Grep for the brief title, made before the line', async (t) => {
+  for (const line of HELD) {
+    const grader = load(line.file);
+    const before = [{ name: 'Grep', input: { pattern: '^# ', path: `/tmp/cwd/${dirname(line.change.file)}/brief.md` } }];
+    await t.test(`${line.file} with the title Grep first`, () => assert.equal(passes(grader, lineTrace({ text: line.old, reads: line.reads, change: line.change, before })), true));
+  }
+});
