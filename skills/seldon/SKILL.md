@@ -347,9 +347,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --cadence .planning
 
 `cadence: agile` is Cadence's new path and `cadence: old` its old one, and
 either means the project is under Cadence. `cadence: none` means it isn't.
-Never Read, Grep or Glob for Cadence's files to decide it. On a non-zero exit,
-write and edit nothing, say its line word for word on a line of its own, and
-end your turn with no question. Files in `.planning/` outside
+Never Read, Grep or Glob for Cadence's files to decide it. On any line other
+than those three, write and edit nothing, say that line word for word on a
+line of its own, and end your turn with no question. Files in `.planning/` outside
 `.planning/seldon/`, Cadence's included, don't change where a run starts. With
 no brief a run goes to "The dump", just as on a new project, and writes only
 inside `.planning/seldon/`. The brief step reads none of those files, and the
@@ -487,9 +487,8 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --stale .planning/seldon
 ```
 
 It prints one line per stale link, in chain order, such as
-`stale: spine.md was built from an earlier prd.md`, and exits 1, or
-`seldon check: no stale link` and exits 0. A stale link isn't a problem to fix
-in the file. Then it prints, for each of the three whose parent is there,
+`stale: spine.md was built from an earlier prd.md`, or, with no stale link,
+`seldon check: no stale link`. A stale link isn't a problem to fix in the file. Then it prints, for each of the three whose parent is there,
 the stamp it records if written now, such as
 `stamp for prd.md: Built from: brief.md sha256:c5fe3e61100c2e40`.
 
@@ -842,8 +841,9 @@ project's folder, not a design's.
   digits, so the ID after `AUTH-7` is `AUTH-08`. Never renumber an ID already
   in `prd.md`, even one the project now uses: Cadence refuses that clash when
   the design is handed to it.
-- **A non-zero exit:** write and edit nothing, and record no stamp. Say its
-  line word for word, on a line of its own. Then say that you can't number
+- **Neither a `highest for` line nor `seldon check: no project IDs`:** write
+  and edit nothing, and record no stamp. Say the line it printed word for
+  word, on a line of its own. Then say that you can't number
   the design's requirements without reading Cadence's requirements, so
   you've written nothing, and end your turn with no question.
 
