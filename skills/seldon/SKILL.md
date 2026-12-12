@@ -744,8 +744,15 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --brief .planning/seldon
 That's the plugin's own installed check, never a `lib/check.mjs` in the
 user's project, which has none.
 
-If it exits 1, fix each problem it names in `brief.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: brief.md conforms`, word for word, fix each
+problem it names in `brief.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
+
+The line the check prints alone decides every check this skill runs: the
+brief, PRD, spine and epics checks, and the stale, IDs and path checks, whose
+steps name the lines that answer them. An exit code the run reports, a failing
+one included, changes nothing once the pass line is printed: don't run the
+check again over it, and don't stop on it.
 
 Then end the step. Every step ends the same way, in your final message:
 
@@ -1033,8 +1040,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --prd .planning/seldon
 That's the plugin's own installed check, never a `lib/check.mjs` in the
 user's project, which has none.
 
-If it exits 1, fix each problem it names in `prd.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: prd.md conforms`, word for word, fix each
+problem it names in `prd.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
 
 Then end the step the way "The check" says: name the file you wrote, repeat
 the check's result line word for word on a line of its own, and end your turn
@@ -1262,8 +1270,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --spine .planning/seldon
 That's the plugin's own installed check, never a `lib/check.mjs` in the
 user's project, which has none.
 
-If it exits 1, fix each problem it names in `spine.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: spine.md conforms`, word for word, fix each
+problem it names in `spine.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
 
 Then end the step the way "The check" says: name the file you wrote, repeat
 the check's result line word for word on a line of its own, and end your turn
@@ -1470,8 +1479,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --epics .planning/seldon
 That's the plugin's own installed check, as "The check" says. The epics step
 runs this one, never the full check.
 
-If it exits 1, fix each problem it names in `epics.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: epics.md conforms`, word for word, fix each
+problem it names in `epics.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
 
 Then end the step the way "The check" says: name the file you wrote and repeat
 the check's result line word for word on a line of its own. End your turn on
