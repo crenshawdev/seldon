@@ -509,7 +509,7 @@ test("the spine confirm grader's copies are equal bytes", () => {
 });
 
 // A bare /seldon's run up to the line and past it, in readinessTrace's event shape with invented ids.
-function lineTrace({ text, reads, change }) {
+function lineTrace({ text, reads, change, before = [] }) {
   const events = [];
   const call = (id, name, input) => events.push({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] }, parent_tool_use_id: null });
   const result = (id, content) => events.push({ type: 'user', message: { role: 'user', content: [{ tool_use_id: id, type: 'tool_result', content }] }, parent_tool_use_id: null });
@@ -519,6 +519,11 @@ function lineTrace({ text, reads, change }) {
   result('toolu_01TestGlob', '.planning/seldon/brief.md\n.planning/seldon/prd.md');
   call('toolu_01TestStale', 'Bash', { command: 'node /code/seldon/lib/check.mjs --stale .planning/seldon', description: 'Check for stale links' });
   result('toolu_01TestStale', 'seldon check: no stale link');
+  // Calls a run may make before its line; none gives the trace the line rules were first measured on.
+  before.forEach(({ name, input }, i) => {
+    call(`toolu_01TestBefore${i}`, name, input);
+    result(`toolu_01TestBefore${i}`, '1\t# Toolshed');
+  });
   events.push({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] }, parent_tool_use_id: null });
   reads.forEach((file, i) => {
     call(`toolu_01TestRead${i}`, 'Read', { file_path: `/tmp/cwd/${file}` });
@@ -622,5 +627,19 @@ test('each stale-line grader fails its document\'s resume line, said with revise
     await t.test(`${line.file} on ${line.stale}'s sentence`, () => assert.equal(run(resume), false));
     await t.test(`${line.file} on that sentence with "To change"`, () => assert.equal(run(changeWorded), false));
     await t.test(`${line.file} on a stale line`, () => assert.equal(run(staleParaphrase(line)), true));
+  }
+});
+
+// The seven that hold a line in place; a not_contains grader only bans one.
+const HELD = LINES.filter((l) => load(l.file).match !== 'not_contains');
+
+// The line goes before any read, write or edit of the design's documents, not just before the change.
+test('each line grader fails a Read of each document it reads, made before the line', async (t) => {
+  for (const line of HELD) {
+    const grader = load(line.file);
+    for (const file of line.reads) {
+      const before = [{ name: 'Read', input: { file_path: `/tmp/cwd/${file}` } }];
+      await t.test(`${line.file} with ${file} read first`, () => assert.equal(passes(grader, lineTrace({ text: line.old, reads: line.reads, change: line.change, before })), false));
+    }
   }
 });
