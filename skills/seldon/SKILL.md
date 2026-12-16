@@ -806,8 +806,8 @@ PRD for, tagged `[ASSUMPTION]`. Never ask a question about the size or the
 stakes.
 
 **The project's IDs.** On a project under Cadence, a new requirement ID goes
-past the IDs the project's Cadence requirements already use, so the design
-goes into Cadence without a clash. Whether the project is under Cadence is the
+past the IDs already used in Cadence's requirements files and epic records,
+so the design goes into Cadence without a clash. Whether the project is under Cadence is the
 path check's answer, as "Where a run starts" says, asked in the turn that gives
 a requirement a new ID. Without it, number as before: a first
 draft starts each prefix at 01, and a later new ID goes past the design's own.
@@ -826,10 +826,11 @@ project's folder, not a design's.
   "Names changes" at the PRD's confirm question, and "Conflict question
   answered". Only this turn's output counts, as "Which output" in "Stamps and
   stale links" says for a stamp.
-- **What it holds:** one line per prefix the file uses, such as
-  `highest for CAT: 4`. Copy each number exactly. Never work one out yourself,
-  and never Read, Grep or Glob inside Cadence's requirements files. Only the
-  numbers enter the PRD. On `seldon check: no project IDs`, or for a prefix
+- **What it holds:** one line per prefix used in those files and records, such
+  as `highest for CAT: 4`. Copy each number exactly. Never work one out
+  yourself, and never Read, Grep or Glob inside Cadence's requirements files or
+  its epic records, which also hold an earlier design's outcomes and decisions.
+  Only the numbers enter the PRD. On `seldon check: no project IDs`, or for a prefix
   the output doesn't name, number as you would without Cadence.
 - **The rule:** a new ID takes the number after the higher of two: the
   project's highest for its prefix, and the design's own highest for it in
