@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -268,7 +268,7 @@ test('a Retired line under the epics title passes the full check and --epics', (
 test('a missing or non-directory argument exits 2', () => {
   const none = run();
   assert.equal(none.status, 2);
-  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs\] <dir>/);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs \| --files\] <dir>/);
   const file = run(join(samples, 'brief.md'));
   assert.equal(file.status, 2);
   assert.match(file.stderr, /is not a directory/);
@@ -583,7 +583,7 @@ test('--stale reads unstamped documents fresh after their parents change', (t) =
 test('--stale with no directory or a file for one exits 2', () => {
   const none = run('--stale');
   assert.equal(none.status, 2);
-  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs\] <dir>/);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs \| --files\] <dir>/);
   const file = run('--stale', join(samples, 'brief.md'));
   assert.equal(file.status, 2);
   assert.match(file.stderr, /is not a directory/);
@@ -647,7 +647,7 @@ test('--ids on a REQUIREMENTS.md it cannot read exits 1, naming the file', (t) =
 test('--ids with no directory or a file for one exits 2', () => {
   const none = run('--ids');
   assert.equal(none.status, 2);
-  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs\] <dir>/);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs \| --files\] <dir>/);
   const file = run('--ids', join(PROJECT, 'REQUIREMENTS.md'));
   assert.equal(file.status, 2);
   assert.match(file.stderr, /is not a directory/);
@@ -749,7 +749,7 @@ test('--cadence on a records/state.json it cannot read exits 1, naming it, whate
 test('--cadence with no directory or a file for one exits 2', (t) => {
   const none = run('--cadence');
   assert.equal(none.status, 2);
-  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs\] <dir>/);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs \| --files\] <dir>/);
   const file = run('--cadence', join(planning(t, 'PROJECT.md'), 'PROJECT.md'));
   assert.equal(file.status, 2);
   assert.match(file.stderr, /is not a directory/);
@@ -1114,8 +1114,94 @@ test('--designs on a brief it cannot read exits 1 with that one line and no desi
 test('--designs with no directory or a file for one exits 2', () => {
   const none = run('--designs');
   assert.equal(none.status, 2);
-  assert.match(none.stderr, /usage: node lib\/check\.mjs \[.* \| --designs\] <dir>/);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[.* \| --designs \| --files\] <dir>/);
   const file = run('--designs', join(samples, 'brief.md'));
+  assert.equal(file.status, 2);
+  assert.match(file.stderr, /is not a directory/);
+});
+
+// The skill runs the files check from the project root, so most of these do too.
+const runIn = (cwd, ...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', cwd });
+// The files check's output for these paths, none of which holds anything JSON would escape.
+const fileLines = (...paths) => paths.map((path) => `file: ${inQuotes(path)}\n`).join('');
+
+test("--files lists a project's source in path order, leaves out Cadence, git, packages and secrets at any depth, and changes nothing", (t) => {
+  const dir = designFolder(t, {
+    'server.mjs': '', 'README.md': '', 'src/tools.mjs': '', 'src/deep/er/loans.mjs': '', 'src-old/tools.mjs': '', 'config/app.json': '{}',
+    '.planning/PROJECT.md': '', '.git/config': '', 'node_modules/left/index.js': '', 'src/node_modules/right/index.js': '', 'src/.planning/notes.md': '',
+    '.env': 'A=1\n', '.npmrc': '', 'credentials.json': '{}', 'id_rsa': '', 'site.pem': '', 'site.key': '',
+    'src/.env.local': '', 'src/deep/credentials.json': '{}', 'config/id_rsa': '', 'config/certs/SITE.PEM': '',
+  });
+  const before = snapshot(dir);
+  const r = runIn(dir, '--files', '.');
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, fileLines('README.md', 'config/app.json', 'server.mjs', 'src-old/tools.mjs', 'src/deep/er/loans.mjs', 'src/tools.mjs'));
+  assert.deepEqual(snapshot(dir), before);
+});
+
+test('--files leaves a data file with a secret word in its name or a folder name out, the folder it is given included, and keeps source', (t) => {
+  const dir = designFolder(t, {
+    'package.json': '{}', 'secrets.yaml': '', 'src/token.mjs': '', 'src/API_TOKEN': '', 'secrets/db.txt': '', 'secrets/load.mjs': '', 'secrets/old/db.txt': '',
+  });
+  const all = runIn(dir, '--files', '.');
+  assert.equal(all.status, 0);
+  assert.equal(all.stdout, fileLines('package.json', 'secrets/load.mjs', 'src/token.mjs'));
+  const alone = runIn(dir, '--files', 'secrets');
+  assert.equal(alone.status, 0);
+  assert.equal(alone.stdout, fileLines('secrets/load.mjs'));
+
+  // only the path as given counts, so a project kept under such a folder still lists its config
+  const service = join(designFolder(t, { 'token-service/app/package.json': '{}' }), 'token-service', 'app');
+  assert.equal(runIn(service, '--files', '.').stdout, fileLines('package.json'));
+});
+
+test("--files never lists or follows a symlink inside the folder, and leaves out a worktree's .git file", (t) => {
+  const outside = designFolder(t, { 'private.mjs': '' });
+  const dir = designFolder(t, { 'app.mjs': '', '.env': 'A=1\n', 'tree/.git': 'gitdir: elsewhere\n', 'tree/main.mjs': '' });
+  symlinkSync(join(dir, '.env'), join(dir, 'settings.mjs'));
+  symlinkSync(outside, join(dir, 'linked'));
+  const r = runIn(dir, '--files', '.');
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, fileLines('app.mjs', 'tree/main.mjs'));
+});
+
+test("--files keeps a file name's line break and escape character escaped on its one line", (t) => {
+  const r = runIn(designFolder(t, { 'a\nfile: "b"\u001b[31m.mjs': '' }), '--files', '.');
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, String.raw`file: "a\nfile: \"b\"\u001b[31m.mjs"` + '\n');
+});
+
+test('--files on a missing folder or one holding only secrets says no files, and makes nothing', (t) => {
+  const dir = designFolder(t, { 'only/.env': '', 'only/certs/site.key': '' });
+  for (const folder of ['docs/design', 'only']) {
+    const r = runIn(dir, '--files', folder);
+    assert.equal(r.status, 0);
+    assert.equal(r.stdout, 'seldon check: no files\n');
+  }
+  assert.deepEqual(readdirSync(dir), ['only']);
+});
+
+test('--files goes on past a folder it cannot list, names it after the list and exits 1', { skip: process.getuid?.() === 0 && 'root reads anything' }, (t) => {
+  const dir = designFolder(t, { 'app.mjs': '', 'data/rows.mjs': '', 'web/page.mjs': '' });
+  const data = join(dir, 'data');
+  chmodSync(data, 0o000);
+  try {
+    const r = runIn(dir, '--files', '.');
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout, `${fileLines('app.mjs', 'web/page.mjs')}"data": cannot read (EACCES)\n`);
+    const alone = runIn(dir, '--files', 'data');
+    assert.equal(alone.status, 1);
+    assert.equal(alone.stdout, '"data": cannot read (EACCES)\n');
+  } finally {
+    chmodSync(data, 0o700);
+  }
+});
+
+test('--files with no directory or a file for one exits 2', () => {
+  const none = run('--files');
+  assert.equal(none.status, 2);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[.* \| --designs \| --files\] <dir>/);
+  const file = run('--files', join(samples, 'brief.md'));
   assert.equal(file.status, 2);
   assert.match(file.stderr, /is not a directory/);
 });
