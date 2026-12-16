@@ -87,6 +87,24 @@ test('every check command in the body starts with the Bash rule\'s command', () 
   assert.ok(!body.includes('PROJECT.md'), 'the skill still names PROJECT.md, so a step may decide the path by looking for it');
 });
 
+test('the designs check is the body\'s one way to find a design document or a title, and the rules name it', () => {
+  const { front, body } = readSkill();
+  const prefix = allowedTools(front).find((entry) => entry.startsWith('Bash(')).slice('Bash('.length, -':*)'.length);
+  // .planning/seldon and never the working folder's path: it lists every design.
+  assert.ok(body.split('\n').includes(`${prefix} --designs .planning/seldon`), `no body line is exactly: ${prefix} --designs .planning/seldon`);
+  const rule = body.split('\n- ').find((item) => item.startsWith('The only commands you run are'));
+  assert.ok(rule, 'the rules no longer list the commands the skill runs');
+  assert.match(rule.replace(/\s+/g, ' '), /^The only commands you run are eight: .*the designs check in "Designs and the working folder"/);
+  // Sections 4 and 15 search other files, so they keep both tools. Anywhere else a mention is an old lookup come back.
+  const mentions = body.slice(body.indexOf('\n<process>\n')).split(/\n(?=## )/)
+    .filter((section) => !/^## (?:4|15)\. /.test(section))
+    .flatMap((section) => section.split('\n').filter((line) => /\b(?:Glob|Grep)\b/.test(line)));
+  assert.deepEqual(mentions, [
+    'Never Read, Grep or Glob for Cadence\'s files to decide it. On any line other',
+    '  yourself, and never Read, Grep or Glob inside Cadence\'s requirements files or',
+  ]);
+});
+
 // Whole lines, so a stray /cad- command of any form shows up here, not just another --brief one.
 test('the handoff gives the same one command on every Cadence path and on a new project', () => {
   const { body } = readSkill();
