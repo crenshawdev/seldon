@@ -704,6 +704,48 @@ test('--cadence on a folder it cannot look inside exits 1, naming the file', { s
   assert.equal(r.stdout.trim(), `${join('agile', 'project.md')}: cannot read (EACCES)`);
 });
 
+// Cadence's own marker, as it writes it for a project on the agile path.
+const AGILE_MARKER = '{"layout": 3, "path": "agile"}\n';
+
+// A planning folder that also has records/state.json, holding the given text.
+function marked(t, state, ...files) {
+  const dir = planning(t, 'records/state.json', ...files);
+  writeFileSync(join(dir, 'records', 'state.json'), state);
+  return dir;
+}
+
+test('--cadence takes the agile marker in records/state.json with no agile/project.md there, and changes nothing', (t) => {
+  const dir = marked(t, AGILE_MARKER);
+  const before = snapshot(dir);
+  const r = run('--cadence', dir);
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout.trim(), 'cadence: agile');
+  assert.deepEqual(snapshot(dir), before);
+});
+
+test("--cadence goes on to PROJECT.md when records/state.json parses but doesn't name the agile path", (t) => {
+  for (const state of ['{"layout": 3}', '{"layout": 3, "path": "old"}', '["agile"]', 'null']) {
+    const r = run('--cadence', marked(t, state, 'PROJECT.md'));
+    assert.equal(r.status, 0, state);
+    assert.equal(r.stdout.trim(), 'cadence: old', state);
+  }
+});
+
+test('--cadence on a records/state.json it cannot read exits 1, naming it, whatever else is there', (t) => {
+  const marker = join('records', 'state.json');
+  const folder = planning(t, 'PROJECT.md');
+  mkdirSync(join(folder, marker), { recursive: true });
+  for (const [dir, why] of [
+    [folder, 'EISDIR'],
+    [marked(t, '{"layout": 3,'), 'not JSON'],
+    [marked(t, '{"layout": 3,', 'agile/project.md'), 'not JSON'],
+  ]) {
+    const r = run('--cadence', dir);
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout.trim(), `${marker}: cannot read (${why})`);
+  }
+});
+
 test('--cadence with no directory or a file for one exits 2', (t) => {
   const none = run('--cadence');
   assert.equal(none.status, 2);
@@ -746,6 +788,15 @@ test('--ids on the new path reads agile/REQUIREMENTS.md, deferred rows and earli
     'highest for NFR: 4',
   ]);
   assert.deepEqual(snapshot(dir), before);
+});
+
+test('--ids on a project with only the agile marker reads agile/REQUIREMENTS.md and not the file beside it', (t) => {
+  const dir = marked(t, AGILE_MARKER, 'agile/REQUIREMENTS.md', 'REQUIREMENTS.md');
+  writeFileSync(join(dir, 'agile', 'REQUIREMENTS.md'), '- **HAND-03**: new\n');
+  writeFileSync(join(dir, 'REQUIREMENTS.md'), '- **HAND-50**: old\n');
+  const r = run('--ids', dir);
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout.trim(), 'highest for HAND: 3');
 });
 
 test('--ids on the new path with no agile/REQUIREMENTS.md has no project IDs, and one it cannot read exits 1, naming it', (t) => {
