@@ -565,7 +565,7 @@ This is for a step that looks for a design document or needs a design's title, w
 - The documents are whichever of `brief.md`, `prd.md`, `spine.md`, `epics.md` and `architecture.md` are files there, in that order. It lists `architecture.md` when it's there, though this contract gives that file no shape. Any other file is left out.
 - After the designs it prints two lines for each folder with no brief: `no brief: "<folder>"`, then its `  documents: ` line, which is `  documents: none` when it holds none of the five. A folder inside `<dir>` is listed when it holds anything at all, because its name is taken, and an empty one is left out. `<dir>` itself is listed only when it holds one of the five.
 - In both groups `<dir>` comes first, then the folders inside it, sorted by name in code-unit order.
-- With no design its first line is `seldon check: no design`, and any folders with no brief follow it. A `<dir>` that doesn't exist gets that same line, because a new project has no `.planning/seldon/` yet. No other mode accepts a missing folder.
+- With no design its first line is `seldon check: no design`, and any folders with no brief follow it. A `<dir>` that doesn't exist gets that same line, because a new project has no `.planning/seldon/` yet. Only `--files` accepts a missing folder too.
 - Each of those exits 0. The folder and the title are quoted as JSON strings, so a quote mark, a control character or a line break in one stays escaped on its line. Nothing else from a file is printed.
 - When a folder can't be listed, or a document can't be looked up or a brief can't be read, for a reason other than not being there, it prints only `"<path>": cannot read (<code>)`, such as `".planning/seldon/ledger/brief.md": cannot read (EACCES)`, and exits 1. No entry is printed beside it, since a partial list would make a design look absent.
 - It exits 2 when the directory argument is missing, or is there and isn't a directory.
@@ -581,6 +581,36 @@ design: ".planning/seldon/reminders"
   documents: brief.md
 no brief: ".planning/seldon/notes"
   documents: none
+```
+
+### The project's files
+
+```
+node lib/check.mjs --files <dir>
+```
+
+This is for a step that needs to see which files a folder holds, such as the project's code or a design folder, without a listing tool of its own: it lists `<dir>` and every folder below it, and leaves out secret files by name.
+
+- It prints one line for each file, `file: "<path>"`, sorted by path in code-unit order. The path is `<dir>` as given, joined with the file's place in it, so `--files .` gives `src/tools.mjs`.
+- It never lists or enters `.git`, `.planning`, `node_modules` or `.venv`, at any depth, whether it's a file or a folder.
+- It leaves out these secret names the same way: `.env*`, `*.env`, `.npmrc`, `.netrc`, `.pypirc`, `.pgpass`, `.htpasswd`, `.git-credentials`, `id_rsa*`, `id_dsa*`, `id_ecdsa*`, `id_ed25519*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.ppk`, `*.kdbx`, `*.tfstate*`, `*.tfvars`, `.ssh`, `.aws` and `.gnupg`.
+- It also leaves out a file when its name, or any folder name in its printed path, contains `secret`, `credential`, `password` or `token`, and its extension is `.json`, `.yaml`, `.yml`, `.toml`, `.ini`, `.xml`, `.txt`, `.csv`, `.conf`, `.cfg` or `.properties`, or it has none. A source file with such a name, like `token.mjs`, is listed. The folder names in `<dir>` as given count, so a folder listed on its own, as in `--files secrets`, leaves out the same files `--files .` does. A folder above the project doesn't count, because it isn't in the path.
+- `<dir>` itself is always entered, whatever its name. Names compare without regard to case.
+- Only names decide, so a secret in a file with an ordinary name is still listed. The output doesn't say what was left out.
+- A symlink inside `<dir>` is neither listed nor followed. `<dir>` itself may be one.
+- When the `file: ` lines of the whole list, line breaks included, would pass 9,000 characters, it prints one level instead: a `file: ` line for each file directly in `<dir>`, then `folder: "<path>" (<n> files)` for each folder directly in it, both sorted by name in code-unit order. One file reads `(1 file)`. The count is every file the whole list would give below that folder, and a folder with none gets no line. The same command on that folder lists exactly those files, as a whole list or again by folder. One level is printed whole, even when it's over the limit itself.
+- With no file to list it prints `seldon check: no files`. A `<dir>` that doesn't exist gets that same line, because a project may have no `docs/design/`.
+- Each of those exits 0. A path is quoted as a JSON string, so a quote mark, a control character or a line break in one stays escaped on its line. It opens no file and writes nothing.
+- When a folder inside `<dir>` can't be listed, for a reason other than not being there, the run goes on. After the list, or the no-files line, it prints `"<path>": cannot read (<code>)` for each, such as `"data": cannot read (EACCES)`, and exits 1. When `<dir>` itself can't be listed, that line is all it prints.
+- It exits 2 when the directory argument is missing, or is there and isn't a directory.
+
+It's no format check either. A project with `package.json`, `server.mjs`, `src/ledger.mjs`, `src/token.mjs`, `src/token.json`, a `.env`, a `certs/site.key` and Cadence's `.planning/` prints, with `--files .`:
+
+```
+file: "package.json"
+file: "server.mjs"
+file: "src/ledger.mjs"
+file: "src/token.mjs"
 ```
 
 ## Examples
