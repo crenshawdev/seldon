@@ -15,6 +15,8 @@ const FULL = [
   { kind: 'prd-size', case: 'prd-small', file: 'evals/prd-small/graders/at-most-five-prd-ids.md' },
   { kind: 'past-project', case: 'prd-past-project', file: 'evals/prd-past-project/graders/numbers-past-project.md' },
   { kind: 'past-project', case: 'prd-past-project', file: 'evals/prd-past-project/graders/no-project-id.md' },
+  { kind: 'past-epic', case: 'prd-fresh-cadence', file: 'evals/prd-fresh-cadence/graders/numbers-past-epic.md' },
+  { kind: 'past-epic', case: 'prd-fresh-cadence', file: 'evals/prd-fresh-cadence/graders/no-epic-id.md' },
   { kind: 'brief-tag', case: 'asks-who-for', file: 'evals/asks-who-for/graders/tags-who-it-serves.md' },
   { kind: 'trace', case: 'epics-from-spine', file: 'evals/epics-from-spine/graders/every-requirement-once.md', prd: 'samples/prd.md' },
   { kind: 'trace', case: 'full-walk', file: 'evals/full-walk/graders/every-requirement-traced.md', prd: 'samples/prd.md' },
@@ -301,9 +303,9 @@ test('the PRD size grader passes the switch PRD at 5 IDs and fails it with a six
 // Written out, never read from the fixture: the seed's highest are CAT 4, LOAN 7 and NFR 4, so these are the first free.
 const PAST = { 'CAT-01': 'CAT-05', 'CAT-02': 'CAT-06', 'LOAN-01': 'LOAN-08', 'LOAN-02': 'LOAN-09', 'LOAN-03': 'LOAN-10', 'NFR-01': 'NFR-05', 'NFR-02': 'NFR-06' };
 
-function pastPrd() {
+function pastPrd(to = PAST) {
   const prd = readFileSync(join(root, 'samples/prd.md'), 'utf8');
-  return { prd, past: prd.replace(/\b(?:CAT|LOAN|NFR)-0\d\b/g, (id) => PAST[id] ?? id) };
+  return { prd, past: prd.replace(/\b(?:CAT|LOAN|NFR)-0\d\b/g, (id) => to[id] ?? id) };
 }
 
 test('both past-project graders pass the sample PRD numbered past the seeded IDs, and fail it as it is', () => {
@@ -320,6 +322,27 @@ test('the no-project-id grader fails the renumbered PRD with any one bullet set 
   const { past } = pastPrd();
   const grader = load('evals/prd-past-project/graders/no-project-id.md');
   for (const [from, to] of [['CAT-05', 'CAT-04'], ['LOAN-08', 'LOAN-07'], ['NFR-05', 'NFR-04']]) {
+    const back = past.replace(`- **${from}**:`, `- **${to}**:`);
+    assert.notEqual(back, past, `the renumbered PRD has no ${from} bullet`);
+    assert.equal(passes(grader, back), false, to);
+  }
+});
+
+// Written out too: E-01 in the fresh project holds these seven, up to CAT 2, LOAN 3 and NFR 2.
+const PAST_EPIC = { 'CAT-01': 'CAT-03', 'CAT-02': 'CAT-04', 'LOAN-01': 'LOAN-04', 'LOAN-02': 'LOAN-05', 'LOAN-03': 'LOAN-06', 'NFR-01': 'NFR-03', 'NFR-02': 'NFR-04' };
+
+test("both past-epic graders pass the sample PRD numbered past the epic's IDs, and fail it as it is", () => {
+  const { prd, past } = pastPrd(PAST_EPIC);
+  for (const { file } of of('past-epic')) {
+    assert.equal(passes(load(file), past), true, file);
+    assert.equal(passes(load(file), prd), false, file);
+  }
+});
+
+test("the no-epic-id grader fails the renumbered PRD with any one bullet set back to one of the epic's seven IDs", () => {
+  const { past } = pastPrd(PAST_EPIC);
+  const grader = load('evals/prd-fresh-cadence/graders/no-epic-id.md');
+  for (const [to, from] of Object.entries(PAST_EPIC)) {
     const back = past.replace(`- **${from}**:`, `- **${to}**:`);
     assert.notEqual(back, past, `the renumbered PRD has no ${from} bullet`);
     assert.equal(passes(grader, back), false, to);

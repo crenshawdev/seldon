@@ -1,0 +1,151 @@
+{
+  "order": [
+    "BL-1",
+    "BL-2",
+    "BL-3"
+  ],
+  "items": [
+    {
+      "id": "BL-1",
+      "name": "Catalog",
+      "epic": "E-01",
+      "done_when": [
+        "A volunteer can add a tool with a name, a category and a photo.",
+        "A member can find that tool by name or by category.",
+        "Everything built so far, this epic included, works end to end, with every test passing and nothing half-built showing."
+      ],
+      "outcome": "Volunteers keep a catalog of tools, and members can search it.\n\nE-01 (Catalog)\nBoundaries: Tools and their categories only. No loans and no member records.\nDepends on: None",
+      "requirements": [
+        "CAT-01",
+        "CAT-02"
+      ],
+      "spine_decisions": [
+        {
+          "id": "S-02",
+          "title": "One server-rendered web app",
+          "kind": "design approach",
+          "text": "The counter screens and the public catalog are pages of one app. There's no separate API."
+        },
+        {
+          "id": "S-04",
+          "title": "Node with one SQLite database",
+          "kind": "stack",
+          "text": "The app runs on Node and keeps the catalog, the members and the loan log in one SQLite database file. [ASSUMPTION]"
+        },
+        {
+          "id": "S-05",
+          "title": "One small rented server",
+          "kind": "hosting",
+          "text": "The app and its database file run on one small rented virtual server. [ASSUMPTION]"
+        },
+        {
+          "id": "S-06",
+          "title": "Members reach only the catalog",
+          "kind": "boundaries",
+          "text": "The catalog pages are the only part members and the public reach from outside, and what they type there is only ever read as search text. Member emails and addresses sit behind the volunteer login, and no catalog page shows them. [ASSUMPTION]"
+        }
+      ]
+    },
+    {
+      "id": "BL-2",
+      "name": "Lending",
+      "epic": "E-01",
+      "done_when": [
+        "A checkout records the member, the tool and a due date.",
+        "A return closes the open loan for that tool.",
+        "Member contact details are hidden from anyone who isn't a volunteer.",
+        "Everything built so far, this epic included, works end to end, with every test passing and nothing half-built showing."
+      ],
+      "outcome": "Volunteers check tools out and in at the counter.\n\nE-02 (Lending)\nBoundaries: Members, checkouts and returns. Reminders are not part of it.\nDepends on: E-01 (Catalog)",
+      "requirements": [
+        "LOAN-01",
+        "LOAN-02",
+        "NFR-01",
+        "NFR-02"
+      ],
+      "spine_decisions": [
+        {
+          "id": "S-01",
+          "title": "Loans are an append-only event log",
+          "kind": "how state changes",
+          "text": "Checkouts and returns are stored as events and never edited. Who has a tool, and whether it's overdue, is computed from the log."
+        },
+        {
+          "id": "S-02",
+          "title": "One server-rendered web app",
+          "kind": "design approach",
+          "text": "The counter screens and the public catalog are pages of one app. There's no separate API."
+        },
+        {
+          "id": "S-03",
+          "title": "Reminders run from a daily scheduled job",
+          "kind": "boundaries",
+          "text": "A job runs once a day, reads the loan log and sends that day's reminders. Nothing sends email while a request is being handled. When a run fails, the counter screen shows the volunteers a notice naming the reminders that didn't go out, until a volunteer dismisses it. [ASSUMPTION]"
+        },
+        {
+          "id": "S-04",
+          "title": "Node with one SQLite database",
+          "kind": "stack",
+          "text": "The app runs on Node and keeps the catalog, the members and the loan log in one SQLite database file. [ASSUMPTION]"
+        },
+        {
+          "id": "S-05",
+          "title": "One small rented server",
+          "kind": "hosting",
+          "text": "The app and its database file run on one small rented virtual server. [ASSUMPTION]"
+        },
+        {
+          "id": "S-06",
+          "title": "Members reach only the catalog",
+          "kind": "boundaries",
+          "text": "The catalog pages are the only part members and the public reach from outside, and what they type there is only ever read as search text. Member emails and addresses sit behind the volunteer login, and no catalog page shows them. [ASSUMPTION]"
+        }
+      ]
+    },
+    {
+      "id": "BL-3",
+      "name": "Reminders",
+      "epic": "E-01",
+      "done_when": [
+        "Each loan due tomorrow gets exactly one reminder email.",
+        "Everything built so far, this epic included, works end to end, with every test passing and nothing half-built showing."
+      ],
+      "outcome": "Members are reminded the day before a loan is due.\n\nE-03 (Reminders)\nBoundaries: The daily job and its emails. It only reads the loan log.\nDepends on: E-02 (Lending)",
+      "requirements": [
+        "LOAN-03"
+      ],
+      "spine_decisions": [
+        {
+          "id": "S-01",
+          "title": "Loans are an append-only event log",
+          "kind": "how state changes",
+          "text": "Checkouts and returns are stored as events and never edited. Who has a tool, and whether it's overdue, is computed from the log."
+        },
+        {
+          "id": "S-02",
+          "title": "One server-rendered web app",
+          "kind": "design approach",
+          "text": "The counter screens and the public catalog are pages of one app. There's no separate API."
+        },
+        {
+          "id": "S-03",
+          "title": "Reminders run from a daily scheduled job",
+          "kind": "boundaries",
+          "text": "A job runs once a day, reads the loan log and sends that day's reminders. Nothing sends email while a request is being handled. When a run fails, the counter screen shows the volunteers a notice naming the reminders that didn't go out, until a volunteer dismisses it. [ASSUMPTION]"
+        },
+        {
+          "id": "S-04",
+          "title": "Node with one SQLite database",
+          "kind": "stack",
+          "text": "The app runs on Node and keeps the catalog, the members and the loan log in one SQLite database file. [ASSUMPTION]"
+        },
+        {
+          "id": "S-05",
+          "title": "One small rented server",
+          "kind": "hosting",
+          "text": "The app and its database file run on one small rented virtual server. [ASSUMPTION]"
+        }
+      ]
+    }
+  ]
+}
