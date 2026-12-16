@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: existing-brief
-description: A /seldon dump on a project whose .planning/seldon/brief.md is already there, seeded from samples/brief.md, so Seldon has to write and edit nothing and ask whether to rerun the brief with that dump or go on from the brief on disk.
+description: A /seldon dump on a project whose .planning/seldon/brief.md is already there, seeded from samples/brief.md, so Seldon has to write and edit nothing and end on the one question that names the design there, Toolshed, and asks whether the dump is new work or a change to it.
 runs: 1
 context:
   scaffold_script: seed.sh

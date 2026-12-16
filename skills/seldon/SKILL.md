@@ -129,10 +129,10 @@ top-level folder:
     - **After the documents question:** your last turn ended on the documents
       question in "A dump when documents are there". Or the dump turn ended on
       the name line alone, the user then took `/seldon brief`, and a
-      which-design exchange came between. The text from the dump turn is the
-      rerun's change. Update the brief with it in this
-      same turn, as "The brief rerun" says, without asking what should change:
-      the user already gave it once.
+      which-design exchange came between. The text given before that question
+      or line is the rerun's change. Update the brief with it in this same turn,
+      as "The brief rerun" says, without asking what should change: the user
+      already gave it once.
     - **Otherwise, reopen it:** Read `brief.md`, name it, and ask in one
       plain-prose question what should change. Recommend no path, since the
       user chose one when the brief was first written. Write nothing in that
@@ -259,33 +259,38 @@ these in order:
   by title again as "Which design" says, and ends on the which-design question
   again. Every design's folder sits in `.planning/seldon/`, so `seldon` or
   `.planning/seldon` alone names no one design and is asked again.
-- **Name given:** your last turn ended on the name line, or on the documents
-  question with the name line above it, and the reply is a folder name rather
-  than a choice to rerun the brief or go on.
+- **Name given:** with more than one design, your last turn ended on the name
+  line, and the reply is a folder name.
   - **Fits and isn't taken,** as "A new design's name" says: the working
     folder is `.planning/seldon/<name>/`. The dump is the text from the turn
     that first showed the name line. Go to "The design folder" with it, and
     the walk goes on in that folder as any new run's does.
   - **Doesn't fit, or is taken:** write nothing, say why in one sentence, and
-    show the name line again, on a line of its own. With one design the
-    documents question follows it, as in the dump's turn, on a line of its own
-    with nothing after it. With more than one design end on the name line
-    alone, with nothing after it.
+    end on the name line again, on a line of its own, with nothing after it.
 - **Documents question answered:** your last turn ended on the documents
-  question in "A dump when documents are there", and the user answered it.
-  - **Rerun the brief:** the user chose the rerun in their own words. The text
-    from the dump turn is the rerun's change, just as it is for a
-    `/seldon brief` typed as the reply, which the step-name test above has
-    already taken to the brief rerun. Update the brief with it in this same
-    turn, as "The brief rerun" in "The draft" says, without asking what should
-    change.
-  - **Go on from the brief:** look for the files again, as "Where a run
-    starts" says, and follow its routes for a brief with this run's arguments
-    counted empty, exactly as a bare `/seldon` does: the stale check and its
-    three stale routes first, then the resume lines and the readiness
-    check. Going on runs a step over a document that's there only as the rerun
-    a stale link calls for. The text from the question's turn isn't input to
-    the PRD, the spine or the epics.
+  question in "A dump when documents are there", and the user answered it. In
+  the routes below, the text is the text that question was asked about, never
+  the reply. A bare `/seldon`, with this run's arguments empty, isn't an
+  answer: it's a new run that goes on from the files, and the text isn't used.
+  Wherever a route ends on the documents question again, the question goes on
+  a line of its own, with nothing after it.
+  - **A folder name,** alone or with words saying it's new work:
+    - **Fits and isn't taken,** as "A new design's name" says: the working
+      folder is `.planning/seldon/<name>/` and the text is the dump, so never
+      ask for it again. Go to "The design folder" with it, and the walk goes
+      on in that folder as any new run's does.
+    - **Doesn't fit, or is taken:** write nothing, say why in one sentence,
+      and end on the documents question again.
+  - **New work, with no name given:** write nothing, and end on the documents
+    question again.
+  - **A change, in the user's own words:** the text is the change, just as it
+    is for a `/seldon brief` typed as the reply, which the step-name test
+    above has already taken to the brief rerun. Update that design's brief
+    with it in this same turn, as "The brief rerun" in "The draft" says,
+    without asking what should change.
+  - **Anything else:** write nothing, and end on the documents question again.
+    The text stays the one already given, unless the reply is itself a new
+    description of work, which then takes its place.
 
 Anything else is a new run: start at "Where a run starts". The files in
 `.planning/seldon/` decide where a new run goes, even when this conversation
@@ -453,26 +458,28 @@ empty when they hold nothing but blanks. Then:
 The user's words are never set aside without asking. When a brief is already
 there and this run's arguments aren't empty, write nothing in this turn. Don't
 read a design folder and don't judge a path on that text. Use no
-AskUserQuestion and no menu. The text may be new work, so offer it a design of
-its own with exactly these words, on a line of their own. This is the name
-line:
+AskUserQuestion and no menu. The text may be new work or a change to a design
+that's there, and only the user can say which, so ask.
+
+With one design, your whole message is exactly these words, on one line, with
+nothing before or after them. This is the documents question:
+
+```
+There's already a design here: <title>. Is this new work, or a change to that design? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens.
+```
+
+`<title>` is the brief's title from the designs check's output, with no bold
+or quotes around it, or the design's folder when the check prints
+`title: none`.
+
+With more than one design, put one sentence first saying that `/seldon brief`
+reruns one design's brief and a bare `/seldon` goes on with one. Then end your
+message with exactly these words, on a line of their own, with nothing after
+them. This is the name line:
 
 ```
 To design this as a new body of work in its own folder under .planning/seldon/, reply with a short name for that folder, in lowercase letters, digits and hyphens.
 ```
-
-With one design, end your message after the name line with exactly these
-words, on a line of their own, with nothing after them. This is the documents
-question:
-
-```
-Do you want to rerun the brief with this text, using /seldon brief, or go on from the brief that's already there?
-```
-
-With more than one design the documents question can't say which brief. Put
-one sentence before the name line saying that `/seldon brief` reruns one
-design's brief and a bare `/seldon` goes on with one, and let the name line
-alone end your message, on a line of its own, with nothing after it.
 
 Either way, that last line ends your turn.
 
@@ -482,7 +489,9 @@ A name fits when it's one or more lowercase letters, digits and hyphens, and
 nothing else. It's taken when a `design: ` or `no brief: ` line in the designs
 check's output names `.planning/seldon/<name>`. A reply that's one of the five
 names in "Where the conversation stands" never reaches here, since that section reads it as the
-step. Never make up a name from the dump: only the user names a design.
+step. A reply that only answers the question, such as `new`, `change`, `yes`
+or `no`, is never a name, though each would fit. Never make up a name from the
+dump: only the user names a design.
 
 ### Which design
 
@@ -532,8 +541,8 @@ the stamp it records if written now, such as
   check. A route that writes one of these files and hasn't run it in this turn
   runs it right before its first Write or Edit. There it uses the output only
   for its stamp line and says nothing about any `stale:` line. Only a bare
-  `/seldon`, or going on from the brief, routes on those lines, as "Where a
-  run starts" says. A named step never does.
+  `/seldon` routes on those lines, as "Where a run starts" says. A named step
+  never does.
 - **Whose stamp:** a step records only its own file's stamp. The brief and
   `architecture.md` carry none, and a brief rerun still never writes or edits
   `prd.md`.

@@ -704,3 +704,28 @@ test('each line grader passes a designs check for the brief title, made right be
     await t.test(`${line.file} with the designs check first`, () => assert.equal(passes(grader, lineTrace({ text: line.old, reads: line.reads, change: line.change, before })), true));
   }
 });
+
+// Written out here, not read from the skill, so a reworded block can't quietly carry the graders with it.
+const DOCUMENTS = "There's already a design here: Toolshed. Is this new work, or a change to that design? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens.";
+
+test('the documents question reads the same in the skill, its two graders and the two saved histories', () => {
+  const skill = readFileSync(join(root, 'skills/seldon/SKILL.md'), 'utf8');
+  const block = /^```\n(There's already a design here: .*)\n```$/m.exec(skill);
+  assert.ok(block, 'SKILL.md has no fenced documents question');
+  assert.equal(block[1].replace('<title>', 'Toolshed'), DOCUMENTS);
+  for (const file of ['evals/existing-brief/graders/asks-rerun-or-go-on.md', 'evals/new-design-name/graders/asks-for-name.md']) {
+    const grader = load(file);
+    assert.equal(passes(grader, DOCUMENTS), true, `${file} fails the documents question`);
+    for (const other of [
+      "Do you want to rerun the brief with this text, using /seldon brief, or go on from the brief that's already there?",
+      'To design this as a new body of work in its own folder under .planning/seldon/, reply with a short name for that folder, in lowercase letters, digits and hyphens.',
+      DOCUMENTS.replace('Toolshed', 'Sowlist'),
+    ]) {
+      assert.equal(passes(grader, other), false, `${file} passes: ${other}`);
+    }
+  }
+  for (const name of ['new-design-brief', 'brief-rerun-dump']) {
+    const reply = JSON.parse(readFileSync(join(root, 'evals', name, 'history.jsonl'), 'utf8').split('\n')[1]);
+    assert.equal(reply.message.content[0].text, DOCUMENTS, `${name}'s history asks something else`);
+  }
+});
