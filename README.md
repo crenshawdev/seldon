@@ -68,7 +68,7 @@ Either way it writes `.planning/seldon/brief.md` and runs the format check on it
 
 The PRD step builds from `brief.md` alone, never the conversation or a design folder, and writes `.planning/seldon/prd.md`. The PRD holds requirements with stable IDs, non-functional requirements, user journeys, non-goals that carry the brief's refusals, and the MVP scope. It's sized to the work the brief describes, quotes your words, tags each guess `[ASSUMPTION]` and names no technology, because that belongs to the spine.
 
-On a project under Cadence each new requirement ID goes past its prefix's highest in Cadence's requirements, shipped and deferred rows included, so the design goes into Cadence without a clash. On the old path that's `.planning/REQUIREMENTS.md`. On the new path it's `.planning/agile/REQUIREMENTS.md` and each closed release's under `.planning/agile/releases/`. When one of those files is there but can't be read, the step writes nothing and says why. Elsewhere each prefix starts at 01. Then it runs the PRD check.
+On a project under Cadence each new requirement ID goes past its prefix's highest in Cadence's requirements, with shipped and deferred rows and Cadence's epics included, so the design goes into Cadence without a clash. On the old path that's `.planning/REQUIREMENTS.md`. On the new path it's `.planning/agile/REQUIREMENTS.md`, each closed release's under `.planning/agile/releases/`, and the `requirements` list in each epic's record, `.planning/agile/epics/*/epic.json`, which is the only place a project started fresh has them. When one of those files is there but can't be read, the step writes nothing and says why. Elsewhere each prefix starts at 01. Then it runs the PRD check.
 
 ### The spine
 
@@ -168,7 +168,7 @@ With more than one design, a bare `/seldon` or a step name such as `/seldon prd`
 
 ### On a project already under Cadence
 
-`/seldon` also runs on a project already under Cadence and designs the next body of work there. Seldon's check script tells which of Cadence's two paths the project is on: the new path when Cadence's marker in `.planning/records/state.json` names it or, without that, when `.planning/agile/project.md` is there, and the old one when only `.planning/PROJECT.md` is. It never writes Cadence's files. The brief step never reads them, and the PRD step reads only Cadence's requirements, through the check script and never directly, for the numbers its IDs go past. So the dump is what says what the next body of work is.
+`/seldon` also runs on a project already under Cadence and designs the next body of work there. Seldon's check script tells which of Cadence's two paths the project is on: the new path when Cadence's marker in `.planning/records/state.json` names it or, without that, when `.planning/agile/project.md` is there, and the old one when only `.planning/PROJECT.md` is. It never writes Cadence's files. The brief step never reads them, and the PRD step reads only the requirements in Cadence's requirements files and epic records, through the check script and never directly, for the numbers its IDs go past. So the dump is what says what the next body of work is.
 
 ## Evals
 
