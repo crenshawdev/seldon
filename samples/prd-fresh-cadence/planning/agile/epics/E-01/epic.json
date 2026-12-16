@@ -1,0 +1,54 @@
+{
+  "id": "E-01",
+  "name": "Toolshed",
+  "outcome": "A small web app the volunteers use at the counter to check tools out and in, with a catalog members can browse from home.\n\nE-01 (Catalog)\nBoundaries: Tools and their categories only. No loans and no member records.\nDepends on: None\n\nE-02 (Lending)\nBoundaries: Members, checkouts and returns. Reminders are not part of it.\nDepends on: E-01 (Catalog)\n\nE-03 (Reminders)\nBoundaries: The daily job and its emails. It only reads the loan log.\nDepends on: E-02 (Lending)",
+  "status": "open",
+  "requirements": [
+    "CAT-01",
+    "CAT-02",
+    "LOAN-01",
+    "LOAN-02",
+    "NFR-01",
+    "NFR-02",
+    "LOAN-03"
+  ],
+  "spine_decisions": [
+    {
+      "id": "S-02",
+      "title": "One server-rendered web app",
+      "kind": "design approach",
+      "text": "The counter screens and the public catalog are pages of one app. There's no separate API."
+    },
+    {
+      "id": "S-04",
+      "title": "Node with one SQLite database",
+      "kind": "stack",
+      "text": "The app runs on Node and keeps the catalog, the members and the loan log in one SQLite database file. [ASSUMPTION]"
+    },
+    {
+      "id": "S-05",
+      "title": "One small rented server",
+      "kind": "hosting",
+      "text": "The app and its database file run on one small rented virtual server. [ASSUMPTION]"
+    },
+    {
+      "id": "S-06",
+      "title": "Members reach only the catalog",
+      "kind": "boundaries",
+      "text": "The catalog pages are the only part members and the public reach from outside, and what they type there is only ever read as search text. Member emails and addresses sit behind the volunteer login, and no catalog page shows them. [ASSUMPTION]"
+    },
+    {
+      "id": "S-01",
+      "title": "Loans are an append-only event log",
+      "kind": "how state changes",
+      "text": "Checkouts and returns are stored as events and never edited. Who has a tool, and whether it's overdue, is computed from the log."
+    },
+    {
+      "id": "S-03",
+      "title": "Reminders run from a daily scheduled job",
+      "kind": "boundaries",
+      "text": "A job runs once a day, reads the loan log and sends that day's reminders. Nothing sends email while a request is being handled. When a run fails, the counter screen shows the volunteers a notice naming the reminders that didn't go out, until a volunteer dismisses it. [ASSUMPTION]"
+    }
+  ],
+  "source": "sha256:e9b11a3a7f902712d366d45939aedcfaf7731d9180bb7794d532a511e55b8144"
+}

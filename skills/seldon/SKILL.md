@@ -806,8 +806,8 @@ PRD for, tagged `[ASSUMPTION]`. Never ask a question about the size or the
 stakes.
 
 **The project's IDs.** On a project under Cadence, a new requirement ID goes
-past the IDs the project's Cadence requirements already use, so the design
-goes into Cadence without a clash. Whether the project is under Cadence is the
+past the IDs already used in Cadence's requirements files and epic records,
+so the design goes into Cadence without a clash. Whether the project is under Cadence is the
 path check's answer, as "Where a run starts" says, asked in the turn that gives
 a requirement a new ID. Without it, number as before: a first
 draft starts each prefix at 01, and a later new ID goes past the design's own.
@@ -826,10 +826,11 @@ project's folder, not a design's.
   "Names changes" at the PRD's confirm question, and "Conflict question
   answered". Only this turn's output counts, as "Which output" in "Stamps and
   stale links" says for a stamp.
-- **What it holds:** one line per prefix the file uses, such as
-  `highest for CAT: 4`. Copy each number exactly. Never work one out yourself,
-  and never Read, Grep or Glob inside Cadence's requirements files. Only the
-  numbers enter the PRD. On `seldon check: no project IDs`, or for a prefix
+- **What it holds:** one line per prefix used in those files and records, such
+  as `highest for CAT: 4`. Copy each number exactly. Never work one out
+  yourself, and never Read, Grep or Glob inside Cadence's requirements files or
+  its epic records, which also hold an earlier design's outcomes and decisions.
+  Only the numbers enter the PRD. On `seldon check: no project IDs`, or for a prefix
   the output doesn't name, number as you would without Cadence.
 - **The rule:** a new ID takes the number after the higher of two: the
   project's highest for its prefix, and the design's own highest for it in
@@ -1429,8 +1430,8 @@ Done when. The tag never goes in an ID field or on a heading.
   earlier epic it builds on, or `None`.
 - A first draft numbers epics from E-01 upward in file order.
 
-**Citations.** `/cad-context` locks each epic's spine decisions for the phase
-built from it, so:
+**Citations.** Cadence plans and builds an epic with the spine decisions that
+epic cites and no others, so:
 
 - Every S- ID in the spine is cited by at least one epic.
 - Every epic cites every `design approach`, `stack` and `hosting` decision.
@@ -1511,10 +1512,10 @@ in the spine, and draw on those three files only. It carries no stamp line.
 
 **No decision of its own.** Every decision in the document is the spine's,
 cited by its S- ID. Add no decision, give nothing an ID of its own, and cite
-no S- ID that isn't a decision in `spine.md`. `/cad-context` locks only S-
-IDs, so a decision made here would be a second, unlocked source a planner
-could follow against the spine. Where expanding on a decision seems to need a
-new one, leave it out: a new decision goes in the spine, through
+no S- ID that isn't a decision in `spine.md`. Cadence takes its decisions
+from the spine and never reads `architecture.md`, so a decision made only
+here never reaches its plans or builds. Where expanding on a decision seems
+to need a new one, leave it out: a new decision goes in the spine, through
 `/seldon spine`.
 
 **What it leaves alone.** Never write or edit `spine.md`, `brief.md` or
@@ -1613,31 +1614,24 @@ top-level design's names its documents at the top of `.planning/seldon/`,
 never the folder itself, since every named design sits inside it. It's a
 statement with no question mark, and Seldon itself deletes and moves nothing.
 
-Say the lead-in on a line of its own, then each command on a line of its own:
+Say the lead-in on a line of its own, then the command on a line of its own:
 
 ```
 To hand this design to Cadence, run:
 ```
 
-- **`cadence: none`:** both of Cadence's ways in, the new path's first. Its
-  command, then the old path's line, then the old path's command as the last
-  line of the turn:
+The command is the same whatever the path check answers, and it's the only
+Cadence command the handoff names:
+
+- **`cadence: none`:** the command as the last line of the turn, with nothing
+  after it:
 
   ```
   /cad-agile --brief .planning/seldon
   ```
 
-  ```
-  Or, to start it on Cadence's old path instead:
-  ```
-
-  ```
-  /cad-new-project --brief .planning/seldon
-  ```
-
-- **`cadence: agile`:** the new path's command, then the already-built
-  sentence on a line of its own as the last thing in the turn, for a named
-  design too:
+- **`cadence: agile`:** the command, then the already-built sentence on a line
+  of its own as the last thing in the turn, for a named design too:
 
   ```
   /cad-agile --brief .planning/seldon
@@ -1647,19 +1641,18 @@ To hand this design to Cadence, run:
   If Cadence has already built this design, there's nothing to hand off.
   ```
 
-- **`cadence: old`:** the old path's command, then the same already-built
-  sentence on a line of its own as the last thing in the turn, for a named
-  design too:
+- **`cadence: old`:** the command, then the same already-built sentence on a
+  line of its own as the last thing in the turn, for a named design too:
 
   ```
-  /cad-phase add --brief .planning/seldon
+  /cad-agile --brief .planning/seldon
   ```
 
   ```
   If Cadence has already built this design, there's nothing to hand off.
   ```
 
-With a named design every command names `.planning/seldon/<name>`, unquoted and
+With a named design the command names `.planning/seldon/<name>`, unquoted and
 with no trailing slash, as "Designs and the working folder" says.
 
 The handoff writes and edits nothing and leaves no record, so a later bare

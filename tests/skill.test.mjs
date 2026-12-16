@@ -87,8 +87,8 @@ test('every check command in the body starts with the Bash rule\'s command', () 
   assert.ok(!body.includes('PROJECT.md'), 'the skill still names PROJECT.md, so a step may decide the path by looking for it');
 });
 
-// Each answer of the path check gets its own command, so a new-path project is never sent to /cad-phase add.
-test('the handoff gives each Cadence path its command, and a new project both, the new path first', () => {
+// Whole lines, so a stray /cad- command of any form shows up here, not just another --brief one.
+test('the handoff gives the same one command on every Cadence path and on a new project', () => {
   const { body } = readSkill();
   const start = body.indexOf('\n## 23. The handoff\n');
   assert.ok(start !== -1, 'SKILL.md has no "## 23. The handoff" heading');
@@ -100,13 +100,13 @@ test('the handoff gives each Cadence path its command, and a new project both, t
     const next = section.indexOf('\n- **', at + 1);
     return section.slice(at, next === -1 ? undefined : next);
   };
-  const commands = (text) => [...text.matchAll(/^ {2}(\/cad-[a-z-]+(?: add)? --brief \.planning\/seldon)$/gm)].map((m) => m[1]);
+  const commands = (text) => text.split('\n').filter((line) => line.includes('/cad-'));
   const built = /^ {2}If Cadence has already built this design, there's nothing to hand off\.$/m;
-  assert.deepEqual(commands(arm('cadence: agile')), ['/cad-agile --brief .planning/seldon']);
+  for (const answer of ['cadence: none', 'cadence: agile', 'cadence: old']) {
+    assert.deepEqual(commands(arm(answer)), ['  /cad-agile --brief .planning/seldon'], `the arm for ${answer} isn't the one command`);
+  }
   assert.match(arm('cadence: agile'), built);
-  assert.deepEqual(commands(arm('cadence: old')), ['/cad-phase add --brief .planning/seldon']);
   assert.match(arm('cadence: old'), built);
-  assert.deepEqual(commands(arm('cadence: none')), ['/cad-agile --brief .planning/seldon', '/cad-new-project --brief .planning/seldon']);
   assert.doesNotMatch(arm('cadence: none'), built);
 });
 

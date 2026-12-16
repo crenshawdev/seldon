@@ -197,7 +197,7 @@ Each epic carries six fields, each once and in this order. A field starts on a l
 
 - An item is a line in the field's value that starts with `- ` at column 0. An indented line continues the bullet above it and isn't an item.
 - Text on the label line is no item, so done-when never sits on its label line: one line can't hold the 2 items it needs.
-- It holds 2 to 5 items, the same 2 to 5 success criteria Cadence's `/cad-new-project` gives a phase.
+- It holds 2 to 5 items. The limit is Seldon's own, and Cadence carries the items over word for word.
 - Every epic is shippable on its own, so one item is the integrated item, in exactly these words:
 
 ```
@@ -229,8 +229,8 @@ The epics are the last link in the chain, so every ID in them leads somewhere, a
 - Every requirement an epic names is declared in `prd.md`, on a requirement bullet. An ID on the PRD's `Retired:` line is no requirement.
 - Every requirement `prd.md` declares, non-functional ones included, is on exactly one epic.
 - Every spine decision an epic cites is a decision in `spine.md`.
-- Every decision in `spine.md` is cited by at least one epic. Cadence's `/cad-context` locks an epic's cited decisions for the phase built from it, so a decision no epic cites is locked nowhere.
-- Every epic cites every `design approach`, `stack` and `hosting` decision, so every phase gets those locked.
+- Every decision in `spine.md` is cited by at least one epic. Cadence plans and builds an epic with the decisions that epic cites and no others, so a decision no epic cites reaches no plan or build.
+- Every epic cites every `design approach`, `stack` and `hosting` decision, so those reach every plan and build.
 
 The check holds all five, in the full check and in `--epics`. Each line names the epic, or the ID that was left out:
 
@@ -518,12 +518,13 @@ node lib/check.mjs --ids <dir>
 
 This is for the PRD step on a project under Cadence, with `<dir>` the project's `.planning/`: it says how high each requirement ID prefix already goes there, so a new ID can go past it (see "Requirement IDs").
 
-- It reads Cadence's requirements files and writes nothing. On Cadence's new path, where `--cadence` prints `cadence: agile`, those are the open release's `<dir>/agile/REQUIREMENTS.md` and the `REQUIREMENTS.md` in each folder under `<dir>/agile/releases/`, where a close moves a release's file, so a design made between releases still goes past them. Their deferred rows and lists of earlier releases' highest IDs count like any other. Otherwise it reads `<dir>/REQUIREMENTS.md` alone. The other path's file is never read, even when it's there.
-- It counts every token in Cadence's admission shape anywhere in the file, in a table cell, a bullet, parentheses or prose: a prefix of 2 to 8 uppercase letters or digits with at least one letter, a dash, and one or more digits. A token is matched whole, so a longer run is never read as a shorter prefix. A date's `2026-03` has no letter and `S-05` has a one-letter prefix, so neither counts.
+- It reads Cadence's requirements files and, on Cadence's new path, its epic records, and writes nothing. On that path, where `--cadence` prints `cadence: agile`, the requirements files are the open release's `<dir>/agile/REQUIREMENTS.md` and the `REQUIREMENTS.md` in each folder under `<dir>/agile/releases/`, where a close moves a release's file, so a design made between releases still goes past them. Their deferred rows and lists of earlier releases' highest IDs count like any other. It also reads each epic record there, `<dir>/agile/epics/*/epic.json`, because a project started fresh on that path has no requirements file and its first design's IDs sit only in its epics. Otherwise it reads `<dir>/REQUIREMENTS.md` alone. The other path's files are never read, even when they're there.
+- In a requirements file it counts every token in Cadence's admission shape anywhere, in a table cell, a bullet, parentheses or prose: a prefix of 2 to 8 uppercase letters or digits with at least one letter, a dash, and one or more digits. A token is matched whole, so a longer run is never read as a shorter prefix. A date's `2026-03` has no letter and `S-05` has a one-letter prefix, so neither counts.
+- In an epic record only the `requirements` list counts. The record's other text doesn't, since an outcome can say `SHA-256`. A record with no such list holds no ID.
 - Numbers compare as integers, so `GH-12` is higher than `GH-9`.
-- It prints one line per prefix, `highest for <PREFIX>: <n>`, sorted by prefix in code-unit order, and exits 0. Nothing else from the file is printed.
-- With no such file, or no ID in it, it prints one line, `seldon check: no project IDs`, and exits 0.
-- When the file is there but can't be read, it prints `<file>: cannot read (<code>)`, such as `REQUIREMENTS.md: cannot read (EISDIR)` for a folder by that name, and exits 1. It does the same when it can't tell which path the project is on, as `--cadence` would say. Unlike "Stale links", it doesn't read that as absent: an ID is never renumbered, so a design numbered without the file couldn't be put right.
+- It prints one line per prefix, `highest for <PREFIX>: <n>`, sorted by prefix in code-unit order, and exits 0. Nothing else from a file is printed.
+- With none of those files, or no ID in any of them, it prints one line, `seldon check: no project IDs`, and exits 0.
+- When one of those files is there but can't be read, it prints `<file>: cannot read (<code>)`, such as `REQUIREMENTS.md: cannot read (EISDIR)` for a folder by that name, and exits 1 with no `highest for` line. An epic record that isn't valid JSON can't be read either: `agile/epics/E-01/epic.json: cannot read (not JSON)`. A `releases` or `epics` folder that can't be listed gets the same line, naming the folder. It does the same when it can't tell which path the project is on, as `--cadence` would say. Unlike "Stale links", it doesn't read that as absent: an ID is never renumbered, so a design numbered without one of them couldn't be put right.
 - It exits 2 when the directory argument is missing or isn't a directory.
 
 It's no format check, and `--prd` doesn't hold a PRD to the numbering rule: an ID already in `prd.md` is never renumbered, so a design numbered before the project gained that ID could never pass. A `REQUIREMENTS.md` that goes up to `CAT-4`, `LOAN-07` and `NFR-04` prints:
@@ -542,11 +543,12 @@ node lib/check.mjs --cadence <dir>
 
 This is for a step that asks whether the project is under Cadence, with `<dir>` the project's `.planning/`: it says which of Cadence's two paths the project is on.
 
-- It prints `cadence: agile` when `<dir>/agile/project.md` is a file, the new path's project file, whether or not `<dir>/PROJECT.md` is there too.
+- It looks first at Cadence's own marker, `<dir>/records/state.json`, which is `.planning/records/state.json` in a project. That marker is how a project on the agile path, the new one, is recognized: when the file is JSON whose `path` is `"agile"`, it prints `cadence: agile`, whether or not `<dir>/agile/project.md` or `<dir>/PROJECT.md` is there.
+- When the marker isn't there or doesn't name the agile path, it still prints `cadence: agile` when `<dir>/agile/project.md` is a file, the new path's project file, whether or not `<dir>/PROJECT.md` is there too.
 - Otherwise it prints `cadence: old` when `<dir>/PROJECT.md` is a file, the old path's.
 - Otherwise it prints `cadence: none`.
-- Each of those exits 0. It reads no file's contents and writes nothing.
-- When it can't look for one of those files, for a reason other than the file or its folder not being there, it prints `<file>: cannot read (<code>)`, such as `agile/project.md: cannot read (EACCES)`, and exits 1.
+- Each of those exits 0. It reads the contents of `records/state.json` and of no other file, and writes nothing.
+- When it can't look for one of those files, for a reason other than the file or its folder not being there, it prints `<file>: cannot read (<code>)`, such as `agile/project.md: cannot read (EACCES)`, and exits 1. A `records/state.json` that is there but can't be read gets the same line and exit 1, whatever else the folder holds, and so does one that isn't valid JSON: `records/state.json: cannot read (not JSON)`.
 - It exits 2 when the directory argument is missing or isn't a directory.
 
 ## Examples
