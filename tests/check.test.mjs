@@ -1197,6 +1197,24 @@ test('--files goes on past a folder it cannot list, names it after the list and 
   }
 });
 
+test('--files gives a list past 9,000 characters as one level with file counts, and each folder lists what its count said', (t) => {
+  // 100 lines of 90 characters, line break included, so many/ on its own is exactly at the limit
+  const many = Array.from({ length: 100 }, (_, i) => `many/${String(i).padStart(72, '0')}.mjs`);
+  const dir = designFolder(t, {
+    ...Object.fromEntries(many.map((path) => [path, ''])),
+    'many/.env': '', 'many/deep/password.json': '', 'many-2/one.mjs': '', 'hidden/.env': '', 'secrets/load.mjs': '', 'secrets/db.yaml': '', 'top.mjs': '',
+  });
+  const all = runIn(dir, '--files', '.');
+  assert.equal(all.status, 0);
+  assert.equal(all.stdout, 'file: "top.mjs"\nfolder: "many" (100 files)\nfolder: "many-2" (1 file)\nfolder: "secrets" (1 file)\n');
+
+  const full = runIn(dir, '--files', 'many');
+  assert.equal(full.status, 0);
+  assert.equal(full.stdout.length, 9000);
+  assert.equal(full.stdout, fileLines(...many));
+  assert.equal(runIn(dir, '--files', 'secrets').stdout, fileLines('secrets/load.mjs'));
+});
+
 test('--files with no directory or a file for one exits 2', () => {
   const none = run('--files');
   assert.equal(none.status, 2);
