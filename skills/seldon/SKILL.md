@@ -40,12 +40,12 @@ epics in build order, from the PRD and the spine alone, at
 - When the user asks for the brief, or anything else, somewhere else - a
   `docs/` file, the README - say that you write only inside `.planning/seldon/`,
   and don't do it.
-- The only commands you run are eight: the four checks, the brief's in "The
+- The only commands you run are nine: the four checks, the brief's in "The
   check", the PRD's in "The PRD check", the spine's in "The spine check" and
   the epics' in "The epics check", the designs check in "Designs and the
   working folder", the path check in "Where a run starts", the stale check in
-  "Stamps and stale links", and the IDs check in "The project's IDs", each
-  exactly as written there.
+  "Stamps and stale links", the files check in "Listing files", and the IDs
+  check in "The project's IDs", each exactly as written there.
 - No persona and no role-play. Speak as Seldon, plainly.
 </rules>
 
@@ -538,6 +538,48 @@ the stamp it records if written now, such as
   `architecture.md` carry none, and a brief rerun still never writes or edits
   `prd.md`.
 
+### Listing files
+
+The files check lists the files in a folder and in every folder below it. A
+step that needs to see which files are there uses it, and reads the ones it
+needs with Read. Run exactly this from the project root:
+
+```
+node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --files .
+```
+
+To list another folder, put its path in place of the `.`:
+
+- A leading `~` is first written out as the full home path, because the shell
+  doesn't expand it inside quotes.
+- A path of only letters, digits and `.`, `_`, `-` and `/` goes in unquoted.
+  Any other goes in single quotes, so a folder's name never becomes part of
+  the command.
+- When you can't tell what the home path is, or the path holds a single quote,
+  don't run the check on that folder. Name the folder, say in one sentence
+  that it couldn't be listed, never that nothing was there, and go on with the
+  rest.
+
+It changes nothing and opens no file. It prints:
+
+- **`file: "<path>"`:** a file, with its path from where the check ran.
+- **`folder: "<path>" (<n> files)`:** there are too many files for one list,
+  so this gives a folder and how many files are in it and below it. Run the
+  check again on each folder the step needs.
+- **`seldon check: no files`:** there's nothing to list, or the folder isn't
+  there.
+- **`"<path>": cannot read (<code>)`:** after the list, a folder that couldn't
+  be listed. Go on with the rest, and don't claim anything about what that
+  folder holds.
+
+A path is the text between the outer quotes, where `\"` is a plain quote mark
+and `\\` a plain backslash. Secret files are left out by their names alone, so
+one with an unusual name can still show up in the list.
+
+When the first line starts with none of `file: `, `folder: ` and
+`seldon check: no files`, write and edit nothing, say that line word for word
+on a line of its own, and end your turn with no question.
+
 ## 3. The dump
 
 On a new run the text of this run's arguments is the user's dump. If they are
@@ -777,11 +819,11 @@ If the output isn't `seldon check: brief.md conforms`, word for word, fix each
 problem it names in `brief.md` with Edit, inside `.planning/seldon/`, and run it
 again until it prints that line.
 
-The line the check prints alone decides every check this skill runs: the
-brief, PRD, spine and epics checks, and the stale, IDs, path and designs
-checks, whose steps name the lines that answer them. An exit code the run reports, a failing
-one included, changes nothing once the pass line is printed: don't run the
-check again over it, and don't stop on it.
+The line the check prints alone decides every check this skill runs: the brief,
+PRD, spine and epics checks, and the stale, IDs, path, designs and files
+checks, whose steps name the lines that answer them. An exit code the run
+reports, a failing one included, changes nothing once the pass line is printed:
+don't run the check again over it, and don't stop on it.
 
 Then end the step. Every step ends the same way, in your final message:
 
@@ -1085,31 +1127,37 @@ changes.
 The spine is built from `.planning/seldon/brief.md` and
 `.planning/seldon/prd.md`, plus the existing code on a project under Cadence.
 Ask whether it's under Cadence here, with the path check as "Where a run
-starts" says, never Read. Under Cadence, also read the files
-outside `.planning/`, with Read, Glob and Grep only, never a shell command,
-enough to find the conventions "What the spine holds" asks for. To see what's
-there, list the project's files with Glob: a shell listing such as `ls`,
-`find` or `git ls-files` is never run. Otherwise read
-those two files and nothing more. Either way, never read `docs/design/` or any
-other design folder, anything in `.planning/` but this design's brief, PRD and
-spine, the dump, or the earlier conversation, whatever it holds. In the code,
-Grep only named source files, or a glob of the code's own language extensions,
-such as `**/*.mjs` or `**/*.go`: never a folder-wide Grep, never a data or
-config format such as JSON, YAML, TOML or INI, and never a dotfile. Read a
-config or data file only with Read, by name, after Glob shows that name. Never
-read inside a key, credential, secret or token file with any tool or command:
-skip it by name, even where Glob lists it, such as `.env*`, `*.pem`, `*.key`,
+starts" says, never Read. Under Cadence, also read the files outside
+`.planning/`, enough to find the conventions "What the spine holds" asks for.
+List the project with the files check, as "Listing files" says, and read the
+files you need with Read. That check is the only shell command you run for
+this: a shell listing such as `ls`, `find` or `git ls-files` is never run, and
+neither is a shell search or file reader such as `grep`, `rg` or `cat`. When
+the session has no Grep, pick files from the list by name and Read those: the
+ones that start the program, the ones the parts this work builds would touch,
+and the config files that name the stack or host. Grep being missing is no
+reason to ask the user or to skip the code. When the project isn't under
+Cadence, read those two files and nothing more. Either way, never read
+`docs/design/` or any other design folder, anything in `.planning/` but this
+design's brief, PRD and spine, the dump, or the earlier conversation, whatever
+it holds. When the session has Grep, search the code with it too, but only in
+named source files or a pattern of the code's own language extensions, such as
+`**/*.mjs` or `**/*.go`: never folder-wide, never in a data or config format
+such as JSON, YAML, TOML or INI, and never in a dotfile. Read a config or data
+file only with Read, by name, after the files check lists it. Never read inside
+a key, credential, secret or token file with any tool or command: skip it by
+name, even where the files check lists it, such as `.env*`, `*.pem`, `*.key`,
 `credentials.json`, `.npmrc` and `id_rsa`. Never quote a line elsewhere that
 holds a password, token, key, or a connection string with credentials. A fact
-from a design folder
-reaches the spine only through a quote the brief already carries. A stack or
-hosting word the user said reaches it only through the brief's `> ` quotes,
-since the PRD leaves those words out. On a project under Cadence the code can
-settle a stack or hosting choice too, as "Stack and hosting" below says. From
-the conversation it takes only the user's words at the confirm question "The
-spine check" ends on, and, on a fix from the readiness question, the finding
-lines that name the spine. The one other `.planning/` file a spine
-step reads is the `spine.md` a rerun updates, as "The spine rerun" says.
+from a design folder reaches the spine only through a quote the brief already
+carries. A stack or hosting word the user said reaches it only through the
+brief's `> ` quotes, since the PRD leaves those words out. On a project under
+Cadence the code can settle a stack or hosting choice too, as "Stack and
+hosting" below says. From the conversation it takes only the user's words at
+the confirm question "The spine check" ends on, and, on a fix from the
+readiness question, the finding lines that name the spine. The one other
+`.planning/` file a spine step reads is the `spine.md` a rerun updates, as "The
+spine rerun" says.
 
 The brief and the PRD on disk are the confirmed ones, even where they differ
 from something said earlier in this conversation, as "The PRD step" says of

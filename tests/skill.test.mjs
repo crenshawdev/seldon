@@ -94,7 +94,7 @@ test('the designs check is the body\'s one way to find a design document or a ti
   assert.ok(body.split('\n').includes(`${prefix} --designs .planning/seldon`), `no body line is exactly: ${prefix} --designs .planning/seldon`);
   const rule = body.split('\n- ').find((item) => item.startsWith('The only commands you run are'));
   assert.ok(rule, 'the rules no longer list the commands the skill runs');
-  assert.match(rule.replace(/\s+/g, ' '), /^The only commands you run are eight: .*the designs check in "Designs and the working folder"/);
+  assert.match(rule.replace(/\s+/g, ' '), /^The only commands you run are nine: .*the designs check in "Designs and the working folder".*the files check in "Listing files"/);
   // Sections 4 and 15 search other files, so they keep both tools. Anywhere else a mention is an old lookup come back.
   const mentions = body.slice(body.indexOf('\n<process>\n')).split(/\n(?=## )/)
     .filter((section) => !/^## (?:4|15)\. /.test(section))
@@ -128,19 +128,40 @@ test('the handoff gives the same one command on every Cadence path and on a new 
   assert.doesNotMatch(arm('cadence: none'), built);
 });
 
-// A model that lists the project with a shell command trips the eval's no-shell trace, so Glob does the listing.
-test('the spine step lists the project with Glob and never runs ls, find or git ls-files', () => {
+// The path goes into a shell command, so what it may hold is spelled out, and so is what happens when it can't be listed.
+test('the files check is defined once, with what becomes of a leading ~ and a single quote in a path', () => {
+  const { front, body } = readSkill();
+  const prefix = allowedTools(front).find((entry) => entry.startsWith('Bash(')).slice('Bash('.length, -':*)'.length);
+  assert.ok(body.split('\n').includes(`${prefix} --files .`), `no body line is exactly: ${prefix} --files .`);
+  const heading = '\n### Listing files\n';
+  const start = body.indexOf(heading);
+  assert.ok(start !== -1, 'SKILL.md has no "### Listing files" heading');
+  const part = body.slice(start + heading.length).split(/\n##+ /)[0].replace(/\s+/g, ' ');
+  for (const phrase of [
+    'A leading `~` is first written out as the full home path',
+    'Any other goes in single quotes',
+    "the path holds a single quote, don't run the check on that folder",
+    "say in one sentence that it couldn't be listed, never that nothing was there",
+  ]) {
+    assert.ok(part.includes(phrase), `"Listing files" never says: ${phrase}`);
+  }
+});
+
+// A model that lists the project with a shell command trips the eval's no-shell trace, so the files check does the listing.
+test('the spine step lists the project with the files check, works without Grep and never runs ls, find or git ls-files', () => {
   const { body } = readSkill();
   const heading = '\n## 15. The spine step\n';
   const start = body.indexOf(heading);
   assert.ok(start !== -1, 'SKILL.md has no "## 15. The spine step" heading');
   const paragraph = body.slice(start + heading.length).replace(/^\s+/, '').split(/\n[ \t]*\n/)[0].replace(/\s+/g, ' ');
-  const phrase = "list the project's files with Glob";
-  assert.ok(paragraph.includes(phrase), `the spine step's first paragraph never says: ${phrase}`);
+  for (const phrase of ['List the project with the files check, as "Listing files" says', 'When the session has no Grep, pick files from the list by name and Read those']) {
+    assert.ok(paragraph.includes(phrase), `the spine step's first paragraph never says: ${phrase}`);
+  }
+  assert.doesNotMatch(paragraph, /\bGlob\b/, 'the spine step\'s first paragraph looks files up with Glob again');
   for (const listing of ['`ls`', '`find`', '`git ls-files`']) {
     assert.ok(paragraph.includes(listing), `the spine step's first paragraph never rules out the shell listing ${listing}`);
   }
-  // The ban is on listings, not on the check, which is the one command this step runs.
+  // The bans are on shell listings, not on the checks, which are the only commands this step runs.
   assert.ok(paragraph.includes('the path check'), 'the spine step\'s first paragraph no longer sends the Cadence question to the path check');
 });
 
