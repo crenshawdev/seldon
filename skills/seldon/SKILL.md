@@ -594,11 +594,22 @@ That question ends your turn.
 
 ## 4. The design folder
 
-With the dump, read `docs/design/` when it exists, plus any folder the dump
-points to, using only Read, Glob and Grep. What you find there is input to the
-judgment and the brief, just like the dump. Look nowhere else. Words you take
-from it go into the brief word for word, each quote followed by a line naming
-the file it came from, as "The draft" says.
+With the dump, run the files check on `docs/design`, and on any other folder
+the dump points to, as "Listing files" says, and read what it lists with Read.
+A single file the dump points to is just read. What you find there is input to
+the judgment and the brief, just like the dump. Look nowhere else. Words you
+take from it go into the brief word for word, each quote followed by a line
+naming the file it came from, as "The draft" says.
+
+- **`seldon check: no files`:** for `docs/design`, there's no design folder, so
+  go on with the dump alone and don't mention it. For a folder the dump points
+  to, `docs/design` included, say in one sentence that nothing was found there.
+- **A folder "Listing files" keeps the check from running on:** say what that
+  part tells you to, and go on with the dump.
+- **Searching:** when the session has Grep, you may search with it, but only in
+  files the list names, so a search never opens a secret file the list left
+  out. When the session has no Grep, read the listed files that bear on what a
+  brief needs. Run no other shell command for this.
 
 That folder is read-only input. Never write, edit, move or tidy anything in
 it, and create nothing in it.
@@ -1137,7 +1148,7 @@ the session has no Grep, pick files from the list by name and Read those: the
 ones that start the program, the ones the parts this work builds would touch,
 and the config files that name the stack or host. Grep being missing is no
 reason to ask the user or to skip the code. When the project isn't under
-Cadence, read those two files and nothing more. Either way, never read
+Cadence, read the brief and the PRD and nothing more. Either way, never read
 `docs/design/` or any other design folder, anything in `.planning/` but this
 design's brief, PRD and spine, the dump, or the earlier conversation, whatever
 it holds. When the session has Grep, search the code with it too, but only in

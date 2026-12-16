@@ -95,10 +95,12 @@ test('the designs check is the body\'s one way to find a design document or a ti
   const rule = body.split('\n- ').find((item) => item.startsWith('The only commands you run are'));
   assert.ok(rule, 'the rules no longer list the commands the skill runs');
   assert.match(rule.replace(/\s+/g, ' '), /^The only commands you run are nine: .*the designs check in "Designs and the working folder".*the files check in "Listing files"/);
-  // Sections 4 and 15 search other files, so they keep both tools. Anywhere else a mention is an old lookup come back.
+  // Sections 4 and 15 search other files, so they may name Grep. Any other mention is an old lookup come back.
   const mentions = body.slice(body.indexOf('\n<process>\n')).split(/\n(?=## )/)
-    .filter((section) => !/^## (?:4|15)\. /.test(section))
-    .flatMap((section) => section.split('\n').filter((line) => /\b(?:Glob|Grep)\b/.test(line)));
+    .flatMap((section) => {
+      const lookup = /^## (?:4|15)\. /.test(section) ? /\bGlob\b/ : /\b(?:Glob|Grep)\b/;
+      return section.split('\n').filter((line) => lookup.test(line));
+    });
   assert.deepEqual(mentions, [
     'Never Read, Grep or Glob for Cadence\'s files to decide it. On any line other',
     '  yourself, and never Read, Grep or Glob inside Cadence\'s requirements files or',
@@ -144,6 +146,16 @@ test('the files check is defined once, with what becomes of a leading ~ and a si
     "say in one sentence that it couldn't be listed, never that nothing was there",
   ]) {
     assert.ok(part.includes(phrase), `"Listing files" never says: ${phrase}`);
+  }
+});
+
+test('the design folder step lists with the files check and works without Grep', () => {
+  const { body } = readSkill();
+  const start = body.indexOf('\n## 4. The design folder\n');
+  assert.ok(start !== -1, 'SKILL.md has no "## 4. The design folder" heading');
+  const section = body.slice(start, body.indexOf('\n## ', start + 1)).replace(/\s+/g, ' ');
+  for (const phrase of ['run the files check on `docs/design`', 'When the session has no Grep, read the listed files']) {
+    assert.ok(section.includes(phrase), `the design folder step never says: ${phrase}`);
   }
 });
 
