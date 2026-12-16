@@ -840,6 +840,72 @@ test('--ids on the new path counts each closed release under agile/releases/, wi
   assert.ok(open.stdout.split('\n').includes('highest for OLD: 7'), open.stdout);
 });
 
+// Cadence's epic record, with the free text that sits beside the list; no requirements means an epic from before the list.
+function epic(dir, id, requirements) {
+  mkdirSync(join(dir, 'agile', 'epics', id), { recursive: true });
+  writeFileSync(join(dir, 'agile', 'epics', id, 'epic.json'), JSON.stringify({
+    id, name: 'Catalog', outcome: 'Each photo is stored under its SHA-256.', requirements, spine_decisions: ['UTF-8 everywhere'],
+  }));
+}
+
+test("--ids on the new path counts each epic record's requirements list, with or without agile/REQUIREMENTS.md", (t) => {
+  const dir = marked(t, AGILE_MARKER);
+  epic(dir, 'E-01', ['CAT-12', 'LOAN-03', 'NFR-02']);
+  epic(dir, 'E-02', ['CAT-02', 'LOAN-05', 'OLD-01']);
+  mkdirSync(join(dir, 'agile', 'releases', '1.0'), { recursive: true });
+  writeFileSync(join(dir, 'agile', 'releases', '1.0', 'REQUIREMENTS.md'), '- **OLD-07**: shipped in 1.0\n- **CAT-03**: shipped in 1.0\n');
+  // passed over, not refused: an epic with no list, a record that's no object, an empty epic folder and a stray file
+  epic(dir, 'E-03');
+  epic(dir, 'E-04');
+  writeFileSync(join(dir, 'agile', 'epics', 'E-04', 'epic.json'), 'null');
+  mkdirSync(join(dir, 'agile', 'epics', 'E-05'));
+  writeFileSync(join(dir, 'agile', 'epics', 'notes.json'), '{"requirements": ["ZZZ-99"]}');
+  const before = snapshot(dir);
+  const fresh = run('--ids', dir);
+  assert.equal(fresh.status, 0);
+  assert.deepEqual(fresh.stdout.trim().split('\n'), [
+    'highest for CAT: 12',
+    'highest for LOAN: 5',
+    'highest for NFR: 2',
+    'highest for OLD: 7',
+  ]);
+  assert.deepEqual(snapshot(dir), before);
+  writeFileSync(join(dir, 'agile', 'REQUIREMENTS.md'), '- **NFR-09**: the open release\n- **LOAN-01**: the open release\n');
+  const open = run('--ids', dir);
+  assert.equal(open.status, 0);
+  assert.deepEqual(open.stdout.trim().split('\n'), [
+    'highest for CAT: 12',
+    'highest for LOAN: 5',
+    'highest for NFR: 9',
+    'highest for OLD: 7',
+  ]);
+});
+
+test('--ids exits 1 on an epic.json it cannot read, naming it and printing no number', (t) => {
+  const record = join('agile', 'epics', 'E-02', 'epic.json');
+  for (const [plant, why] of [
+    [(path) => mkdirSync(path, { recursive: true }), 'EISDIR'],
+    [(path) => { mkdirSync(dirname(path)); writeFileSync(path, '{"requirements": ["CAT-02",'); }, 'not JSON'],
+  ]) {
+    const dir = marked(t, AGILE_MARKER, 'agile/REQUIREMENTS.md');
+    writeFileSync(join(dir, 'agile', 'REQUIREMENTS.md'), '- **CAT-04**: readable\n');
+    epic(dir, 'E-01', ['CAT-01']);
+    plant(join(dir, record));
+    const r = run('--ids', dir);
+    assert.equal(r.status, 1, why);
+    assert.equal(r.stdout.trim(), `${record}: cannot read (${why})`);
+  }
+});
+
+test('--ids on the old path never reads an epic record beside PROJECT.md', (t) => {
+  const dir = planning(t, 'PROJECT.md');
+  writeFileSync(join(dir, 'REQUIREMENTS.md'), '- **CAT-04**: the old path\n');
+  epic(dir, 'E-01', ['CAT-50', 'ZZZ-99']);
+  const r = run('--ids', dir);
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout.trim(), 'highest for CAT: 4');
+});
+
 test('--ids exits 1 on a closed release file or a releases folder it cannot read, naming it', (t) => {
   const file = planning(t, 'agile/project.md');
   mkdirSync(join(file, 'agile', 'releases', '4.5', 'REQUIREMENTS.md'), { recursive: true });
@@ -857,6 +923,21 @@ test('--ids exits 1 on a closed release file or a releases folder it cannot read
   }
   assert.equal(locked.status, 1);
   assert.equal(locked.stdout.trim(), `${join('agile', 'releases')}: cannot read (EACCES)`);
+});
+
+test('--ids exits 1 on an epics folder it cannot list, naming it', { skip: process.getuid?.() === 0 && 'root reads anything' }, (t) => {
+  const dir = marked(t, AGILE_MARKER);
+  const epics = join('agile', 'epics');
+  mkdirSync(join(dir, 'agile'));
+  mkdirSync(join(dir, epics), { mode: 0o000 });
+  let r;
+  try {
+    r = run('--ids', dir);
+  } finally {
+    chmodSync(join(dir, epics), 0o700);
+  }
+  assert.equal(r.status, 1);
+  assert.equal(r.stdout.trim(), `${epics}: cannot read (EACCES)`);
 });
 
 test('--ids on a folder it cannot look inside for the path exits 1, naming the file', { skip: process.getuid?.() === 0 && 'root reads anything' }, (t) => {
