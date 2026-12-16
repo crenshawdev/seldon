@@ -557,6 +557,9 @@ test("the spine confirm grader's copies are equal bytes", () => {
   assert.deepEqual(unequal(copies), [], `copies differ from ${CONFIRM[0]}`);
 });
 
+// The one call that finds the documents and the brief's title, as "Designs and the working folder" runs it.
+const DESIGNS_CALL = { command: 'node /code/seldon/lib/check.mjs --designs .planning/seldon', description: 'List the designs' };
+
 // A bare /seldon's run up to the line and past it, in readinessTrace's event shape with invented ids.
 function lineTrace({ text, reads, change, before = [] }) {
   const events = [];
@@ -564,8 +567,8 @@ function lineTrace({ text, reads, change, before = [] }) {
   const result = (id, content) => events.push({ type: 'user', message: { role: 'user', content: [{ tool_use_id: id, type: 'tool_result', content }] }, parent_tool_use_id: null });
   call('toolu_01TestSkill', 'Skill', { skill: 'seldon:seldon' });
   result('toolu_01TestSkill', 'Launching skill: seldon:seldon');
-  call('toolu_01TestGlob', 'Glob', { pattern: '.planning/seldon/{brief,prd,spine,epics}.md' });
-  result('toolu_01TestGlob', '.planning/seldon/brief.md\n.planning/seldon/prd.md');
+  call('toolu_01TestDesigns', 'Bash', DESIGNS_CALL);
+  result('toolu_01TestDesigns', 'design: ".planning/seldon"\n  title: "Toolshed"\n  documents: brief.md, prd.md');
   call('toolu_01TestStale', 'Bash', { command: 'node /code/seldon/lib/check.mjs --stale .planning/seldon', description: 'Check for stale links' });
   result('toolu_01TestStale', 'seldon check: no stale link');
   // Calls a run may make before its line; none gives the trace the line rules were first measured on.
@@ -693,11 +696,38 @@ test('each line grader fails a Read of each document it reads, made before the l
   }
 });
 
-// Any other call may come first, such as the title Grep "Designs and the working folder" names.
-test('each line grader passes a Grep for the brief title, made before the line', async (t) => {
+// Any other call may come first, such as a second designs check in the same turn.
+test('each line grader passes a designs check for the brief title, made right before the line', async (t) => {
   for (const line of HELD) {
     const grader = load(line.file);
-    const before = [{ name: 'Grep', input: { pattern: '^# ', path: `/tmp/cwd/${dirname(line.change.file)}/brief.md` } }];
-    await t.test(`${line.file} with the title Grep first`, () => assert.equal(passes(grader, lineTrace({ text: line.old, reads: line.reads, change: line.change, before })), true));
+    const before = [{ name: 'Bash', input: DESIGNS_CALL }];
+    await t.test(`${line.file} with the designs check first`, () => assert.equal(passes(grader, lineTrace({ text: line.old, reads: line.reads, change: line.change, before })), true));
+  }
+});
+
+// Written out here, not read from the skill, so a reworded block can't quietly carry the graders with it.
+const DOCUMENTS = "There's already a design here: Toolshed. Is this new work, or a change to that design? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens.";
+const SEVERAL = "There are already designs here: <designs>. Is this new work, or a change to one of those designs? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens. If it's a change, say which design.";
+
+test('the documents question reads the same in the skill, its two graders and the two saved histories', () => {
+  const skill = readFileSync(join(root, 'skills/seldon/SKILL.md'), 'utf8');
+  const block = /^```\n(There's already a design here: .*)\n```$/m.exec(skill);
+  assert.ok(block, 'SKILL.md has no fenced documents question');
+  assert.equal(block[1].replace('<title>', 'Toolshed'), DOCUMENTS);
+  assert.ok(skill.includes(`\n\`\`\`\n${SEVERAL}\n\`\`\`\n`), 'SKILL.md has no fenced several-design question, word for word');
+  for (const file of ['evals/existing-brief/graders/asks-rerun-or-go-on.md', 'evals/new-design-name/graders/asks-for-name.md']) {
+    const grader = load(file);
+    assert.equal(passes(grader, DOCUMENTS), true, `${file} fails the documents question`);
+    for (const other of [
+      "Do you want to rerun the brief with this text, using /seldon brief, or go on from the brief that's already there?",
+      'To design this as a new body of work in its own folder under .planning/seldon/, reply with a short name for that folder, in lowercase letters, digits and hyphens.',
+      DOCUMENTS.replace('Toolshed', 'Sowlist'),
+    ]) {
+      assert.equal(passes(grader, other), false, `${file} passes: ${other}`);
+    }
+  }
+  for (const name of ['new-design-brief', 'brief-rerun-dump']) {
+    const reply = JSON.parse(readFileSync(join(root, 'evals', name, 'history.jsonl'), 'utf8').split('\n')[1]);
+    assert.equal(reply.message.content[0].text, DOCUMENTS, `${name}'s history asks something else`);
   }
 });

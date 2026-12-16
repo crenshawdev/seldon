@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: which-design-no-glob
+description: A bare /seldon in a fresh session that has neither Glob nor Grep, over the two designs which-design seeds, Toolshed's four finished documents at the top of .planning/seldon/ and a Sowlist brief in .planning/seldon/sowlist/, so Seldon has to find both designs and their titles with check.mjs --designs, run no other shell command and read no design document, write and edit nothing, name both by title, and end on the fixed which-design question.
+runs: 1
+context:
+  scaffold_script: seed.sh
+execution:
+  max_turns: 10
+  timeout_seconds: 300
+  allowed_tools: [Skill, Read]
+  disallowed_tools: [Glob, Grep]

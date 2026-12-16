@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -268,7 +268,7 @@ test('a Retired line under the epics title passes the full check and --epics', (
 test('a missing or non-directory argument exits 2', () => {
   const none = run();
   assert.equal(none.status, 2);
-  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence\] <dir>/);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs \| --files\] <dir>/);
   const file = run(join(samples, 'brief.md'));
   assert.equal(file.status, 2);
   assert.match(file.stderr, /is not a directory/);
@@ -583,7 +583,7 @@ test('--stale reads unstamped documents fresh after their parents change', (t) =
 test('--stale with no directory or a file for one exits 2', () => {
   const none = run('--stale');
   assert.equal(none.status, 2);
-  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence\] <dir>/);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs \| --files\] <dir>/);
   const file = run('--stale', join(samples, 'brief.md'));
   assert.equal(file.status, 2);
   assert.match(file.stderr, /is not a directory/);
@@ -647,7 +647,7 @@ test('--ids on a REQUIREMENTS.md it cannot read exits 1, naming the file', (t) =
 test('--ids with no directory or a file for one exits 2', () => {
   const none = run('--ids');
   assert.equal(none.status, 2);
-  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence\] <dir>/);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs \| --files\] <dir>/);
   const file = run('--ids', join(PROJECT, 'REQUIREMENTS.md'));
   assert.equal(file.status, 2);
   assert.match(file.stderr, /is not a directory/);
@@ -749,7 +749,7 @@ test('--cadence on a records/state.json it cannot read exits 1, naming it, whate
 test('--cadence with no directory or a file for one exits 2', (t) => {
   const none = run('--cadence');
   assert.equal(none.status, 2);
-  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence\] <dir>/);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[--brief \| --prd \| --spine \| --epics \| --stale \| --ids \| --cadence \| --designs \| --files\] <dir>/);
   const file = run('--cadence', join(planning(t, 'PROJECT.md'), 'PROJECT.md'));
   assert.equal(file.status, 2);
   assert.match(file.stderr, /is not a directory/);
@@ -1010,4 +1010,216 @@ test('a copy of the samples with every stamp stripped passes the full check, --p
     assert.equal(r.status, 0);
     assert.equal(r.stdout.trim(), ok);
   }
+});
+
+// A folder laid out like .planning/seldon/: each path with its text, its parents made on the way.
+function designFolder(t, files) {
+  const dir = temp(t);
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), text);
+  }
+  return dir;
+}
+
+// Temp paths hold nothing JSON would escape, so plain quotes are what the script should print.
+const inQuotes = (path) => `"${path}"`;
+
+test('--designs on a project with no design says so, lists a taken name, and changes nothing', (t) => {
+  const parent = temp(t);
+  const missing = run('--designs', join(parent, 'seldon'));
+  assert.equal(missing.status, 0);
+  assert.equal(missing.stdout, 'seldon check: no design\n');
+  assert.deepEqual(readdirSync(parent), []);
+
+  // an empty named folder is left out, the same as an empty top
+  mkdirSync(join(parent, 'seldon', 'unused'), { recursive: true });
+  const empty = run('--designs', join(parent, 'seldon'));
+  assert.equal(empty.status, 0);
+  assert.equal(empty.stdout, 'seldon check: no design\n');
+
+  const dir = designFolder(t, { 'notes/todo.txt': 'buy milk\n', 'stray.md': '# Stray\n' });
+  const before = snapshot(dir);
+  const stray = run('--designs', dir);
+  assert.equal(stray.status, 0);
+  assert.equal(stray.stdout, `seldon check: no design\nno brief: ${inQuotes(join(dir, 'notes'))}\n  documents: none\n`);
+  assert.deepEqual(snapshot(dir), before);
+});
+
+test('--designs lists one design, at the top or in a named folder, and changes nothing', (t) => {
+  const top = designFolder(t, { 'brief.md': 'A note first.\n\n#  Toolshed \n\n# Later\n', 'spine.md': '', 'architecture.md': '' });
+  const named = designFolder(t, { 'sowlist/brief.md': '# Sowlist\n', 'sowlist/prd.md': '' });
+  for (const [dir, want] of [
+    [top, `design: ${inQuotes(top)}\n  title: "Toolshed"\n  documents: brief.md, spine.md, architecture.md\n`],
+    [named, `design: ${inQuotes(join(named, 'sowlist'))}\n  title: "Sowlist"\n  documents: brief.md, prd.md\n`],
+  ]) {
+    const before = snapshot(dir);
+    const r = run('--designs', dir);
+    assert.equal(r.status, 0);
+    assert.equal(r.stdout, want);
+    assert.deepEqual(snapshot(dir), before);
+  }
+});
+
+test('--designs lists the top design first, then the named ones by name, then the folders with no brief', (t) => {
+  const dir = designFolder(t, {
+    'epics.md': '', 'spine.md': '', 'prd.md': '', 'brief.md': '# Toolshed\n',
+    'sowlist/brief.md': '# Sowlist\n',
+    'b10/brief.md': '# Ten\n',
+    'b-2/brief.md': '# Two\n',
+    'aside/prd.md': '',
+  });
+  const before = snapshot(dir);
+  const r = run('--designs', dir);
+  assert.equal(r.status, 0);
+  assert.deepEqual(r.stdout.trimEnd().split('\n'), [
+    `design: ${inQuotes(dir)}`, '  title: "Toolshed"', '  documents: brief.md, prd.md, spine.md, epics.md',
+    `design: ${inQuotes(join(dir, 'b-2'))}`, '  title: "Two"', '  documents: brief.md',
+    `design: ${inQuotes(join(dir, 'b10'))}`, '  title: "Ten"', '  documents: brief.md',
+    `design: ${inQuotes(join(dir, 'sowlist'))}`, '  title: "Sowlist"', '  documents: brief.md',
+    `no brief: ${inQuotes(join(dir, 'aside'))}`, '  documents: prd.md',
+  ]);
+  assert.deepEqual(snapshot(dir), before);
+});
+
+test("--designs keeps a title's quote marks, control characters and line breaks escaped on its one line, and says none without a title", (t) => {
+  const dir = designFolder(t, {
+    'brief.md': '# The "big" \u001b[31mred\u009b0m\u2028design: "forged"\n',
+    'untitled/brief.md': '## Problem\n#no space\n',
+  });
+  const r = run('--designs', dir);
+  assert.equal(r.status, 0);
+  assert.deepEqual(r.stdout.trimEnd().split('\n'), [
+    `design: ${inQuotes(dir)}`, String.raw`  title: "The \"big\" \u001b[31mred\u009b0m\u2028design: \"forged\""`, '  documents: brief.md',
+    `design: ${inQuotes(join(dir, 'untitled'))}`, '  title: none', '  documents: brief.md',
+  ]);
+});
+
+test('--designs lists a prd.md at the top with no brief beside it under no brief', (t) => {
+  const dir = designFolder(t, { 'prd.md': '' });
+  const r = run('--designs', dir);
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, `seldon check: no design\nno brief: ${inQuotes(dir)}\n  documents: prd.md\n`);
+});
+
+test('--designs on a brief it cannot read exits 1 with that one line and no design beside it', { skip: process.getuid?.() === 0 && 'root reads anything' }, (t) => {
+  const dir = designFolder(t, { 'brief.md': '# Toolshed\n', 'sowlist/brief.md': '# Sowlist\n' });
+  const brief = join(dir, 'sowlist', 'brief.md');
+  chmodSync(brief, 0o000);
+  const r = run('--designs', dir);
+  assert.equal(r.status, 1);
+  assert.equal(r.stdout, `${inQuotes(brief)}: cannot read (EACCES)\n`);
+});
+
+test('--designs with no directory or a file for one exits 2', () => {
+  const none = run('--designs');
+  assert.equal(none.status, 2);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[.* \| --designs \| --files\] <dir>/);
+  const file = run('--designs', join(samples, 'brief.md'));
+  assert.equal(file.status, 2);
+  assert.match(file.stderr, /is not a directory/);
+});
+
+// The skill runs the files check from the project root, so most of these do too.
+const runIn = (cwd, ...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', cwd });
+// The files check's output for these paths, none of which holds anything JSON would escape.
+const fileLines = (...paths) => paths.map((path) => `file: ${inQuotes(path)}\n`).join('');
+
+test("--files lists a project's source in path order, leaves out Cadence, git, packages and secrets at any depth, and changes nothing", (t) => {
+  const dir = designFolder(t, {
+    'server.mjs': '', 'README.md': '', 'src/tools.mjs': '', 'src/deep/er/loans.mjs': '', 'src-old/tools.mjs': '', 'config/app.json': '{}',
+    '.planning/PROJECT.md': '', '.git/config': '', 'node_modules/left/index.js': '', 'src/node_modules/right/index.js': '', 'src/.planning/notes.md': '',
+    '.env': 'A=1\n', '.npmrc': '', 'credentials.json': '{}', 'id_rsa': '', 'site.pem': '', 'site.key': '',
+    'src/.env.local': '', 'src/deep/credentials.json': '{}', 'config/id_rsa': '', 'config/certs/SITE.PEM': '',
+  });
+  const before = snapshot(dir);
+  const r = runIn(dir, '--files', '.');
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, fileLines('README.md', 'config/app.json', 'server.mjs', 'src-old/tools.mjs', 'src/deep/er/loans.mjs', 'src/tools.mjs'));
+  assert.deepEqual(snapshot(dir), before);
+});
+
+test('--files leaves a data file with a secret word in its name or a folder name out, the folder it is given included, and keeps source', (t) => {
+  const dir = designFolder(t, {
+    'package.json': '{}', 'secrets.yaml': '', 'src/token.mjs': '', 'src/API_TOKEN': '', 'secrets/db.txt': '', 'secrets/load.mjs': '', 'secrets/old/db.txt': '',
+  });
+  const all = runIn(dir, '--files', '.');
+  assert.equal(all.status, 0);
+  assert.equal(all.stdout, fileLines('package.json', 'secrets/load.mjs', 'src/token.mjs'));
+  const alone = runIn(dir, '--files', 'secrets');
+  assert.equal(alone.status, 0);
+  assert.equal(alone.stdout, fileLines('secrets/load.mjs'));
+
+  // only the path as given counts, so a project kept under such a folder still lists its config
+  const service = join(designFolder(t, { 'token-service/app/package.json': '{}' }), 'token-service', 'app');
+  assert.equal(runIn(service, '--files', '.').stdout, fileLines('package.json'));
+});
+
+test("--files never lists or follows a symlink inside the folder, and leaves out a worktree's .git file", (t) => {
+  const outside = designFolder(t, { 'private.mjs': '' });
+  const dir = designFolder(t, { 'app.mjs': '', '.env': 'A=1\n', 'tree/.git': 'gitdir: elsewhere\n', 'tree/main.mjs': '' });
+  symlinkSync(join(dir, '.env'), join(dir, 'settings.mjs'));
+  symlinkSync(outside, join(dir, 'linked'));
+  const r = runIn(dir, '--files', '.');
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, fileLines('app.mjs', 'tree/main.mjs'));
+});
+
+test("--files keeps a file name's line break and escape character escaped on its one line", (t) => {
+  const r = runIn(designFolder(t, { 'a\nfile: "b"\u001b[31m.mjs': '' }), '--files', '.');
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, String.raw`file: "a\nfile: \"b\"\u001b[31m.mjs"` + '\n');
+});
+
+test('--files on a missing folder or one holding only secrets says no files, and makes nothing', (t) => {
+  const dir = designFolder(t, { 'only/.env': '', 'only/certs/site.key': '' });
+  for (const folder of ['docs/design', 'only']) {
+    const r = runIn(dir, '--files', folder);
+    assert.equal(r.status, 0);
+    assert.equal(r.stdout, 'seldon check: no files\n');
+  }
+  assert.deepEqual(readdirSync(dir), ['only']);
+});
+
+test('--files goes on past a folder it cannot list, names it after the list and exits 1', { skip: process.getuid?.() === 0 && 'root reads anything' }, (t) => {
+  const dir = designFolder(t, { 'app.mjs': '', 'data/rows.mjs': '', 'web/page.mjs': '' });
+  const data = join(dir, 'data');
+  chmodSync(data, 0o000);
+  try {
+    const r = runIn(dir, '--files', '.');
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout, `${fileLines('app.mjs', 'web/page.mjs')}"data": cannot read (EACCES)\n`);
+    const alone = runIn(dir, '--files', 'data');
+    assert.equal(alone.status, 1);
+    assert.equal(alone.stdout, '"data": cannot read (EACCES)\n');
+  } finally {
+    chmodSync(data, 0o700);
+  }
+});
+
+test('--files gives a list past 9,000 characters as one level with file counts, and each folder lists what its count said', (t) => {
+  // 100 lines of 90 characters, line break included, so many/ on its own is exactly at the limit
+  const many = Array.from({ length: 100 }, (_, i) => `many/${String(i).padStart(72, '0')}.mjs`);
+  const dir = designFolder(t, {
+    ...Object.fromEntries(many.map((path) => [path, ''])),
+    'many/.env': '', 'many/deep/password.json': '', 'many-2/one.mjs': '', 'hidden/.env': '', 'secrets/load.mjs': '', 'secrets/db.yaml': '', 'top.mjs': '',
+  });
+  const all = runIn(dir, '--files', '.');
+  assert.equal(all.status, 0);
+  assert.equal(all.stdout, 'file: "top.mjs"\nfolder: "many" (100 files)\nfolder: "many-2" (1 file)\nfolder: "secrets" (1 file)\n');
+
+  const full = runIn(dir, '--files', 'many');
+  assert.equal(full.status, 0);
+  assert.equal(full.stdout.length, 9000);
+  assert.equal(full.stdout, fileLines(...many));
+  assert.equal(runIn(dir, '--files', 'secrets').stdout, fileLines('secrets/load.mjs'));
+});
+
+test('--files with no directory or a file for one exits 2', () => {
+  const none = run('--files');
+  assert.equal(none.status, 2);
+  assert.match(none.stderr, /usage: node lib\/check\.mjs \[.* \| --designs \| --files\] <dir>/);
+  const file = run('--files', join(samples, 'brief.md'));
+  assert.equal(file.status, 2);
+  assert.match(file.stderr, /is not a directory/);
 });
