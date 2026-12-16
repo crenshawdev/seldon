@@ -138,7 +138,7 @@ The entry applies to every session in that project, not only `/seldon`. In every
 
 ### The handoff
 
-The handoff is the command for you to run. On a project on Cadence's new path it's `/cad-agile --brief .planning/seldon`, and on one on the old path it's `/cad-phase add --brief .planning/seldon`, each followed by a line saying that if Cadence has already built this design, there's nothing to hand off. On a project not under Cadence it names both ways in, the new path's `/cad-agile --brief .planning/seldon` first and then the old path's `/cad-new-project --brief .planning/seldon`. A design in its own folder gives that folder instead, `.planning/seldon/<name>`.
+The handoff is the one command for you to run, `/cad-agile --brief .planning/seldon`. It's the same on a new project, on a project on Cadence's agile path and on one planned in phases. On the last two, a line after it says that if Cadence has already built this design, there's nothing to hand off. A design in its own folder gives that folder instead, `.planning/seldon/<name>`.
 
 Before the command, Seldon tells you to delete the design or move it out of `.planning/seldon/` once Cadence has it, so a later `/seldon` never offers a finished design: a named design's folder, or the top-level design's documents. Seldon deletes and moves nothing itself. The handoff writes nothing and keeps no record, so a later bare `/seldon` on the same documents checks again and gives the command again.
 
