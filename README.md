@@ -168,7 +168,7 @@ With more than one design, a bare `/seldon` or a step name such as `/seldon prd`
 
 ### On a project already under Cadence
 
-`/seldon` also runs on a project already under Cadence and designs the next body of work there. Seldon's check script tells which of Cadence's two paths the project is on: the new path when `.planning/agile/project.md` is there, the old one when only `.planning/PROJECT.md` is. It never writes Cadence's files. The brief step never reads them, and the PRD step reads only Cadence's requirements, through the check script and never directly, for the numbers its IDs go past. So the dump is what says what the next body of work is.
+`/seldon` also runs on a project already under Cadence and designs the next body of work there. Seldon's check script tells which of Cadence's two paths the project is on: the new path when Cadence's marker in `.planning/records/state.json` names it or, without that, when `.planning/agile/project.md` is there, and the old one when only `.planning/PROJECT.md` is. It never writes Cadence's files. The brief step never reads them, and the PRD step reads only Cadence's requirements, through the check script and never directly, for the numbers its IDs go past. So the dump is what says what the next body of work is.
 
 ## Evals
 

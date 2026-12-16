@@ -542,11 +542,12 @@ node lib/check.mjs --cadence <dir>
 
 This is for a step that asks whether the project is under Cadence, with `<dir>` the project's `.planning/`: it says which of Cadence's two paths the project is on.
 
-- It prints `cadence: agile` when `<dir>/agile/project.md` is a file, the new path's project file, whether or not `<dir>/PROJECT.md` is there too.
+- It looks first at Cadence's own marker, `<dir>/records/state.json`, which is `.planning/records/state.json` in a project. That marker is how a project on the agile path, the new one, is recognized: when the file is JSON whose `path` is `"agile"`, it prints `cadence: agile`, whether or not `<dir>/agile/project.md` or `<dir>/PROJECT.md` is there.
+- When the marker isn't there or doesn't name the agile path, it still prints `cadence: agile` when `<dir>/agile/project.md` is a file, the new path's project file, whether or not `<dir>/PROJECT.md` is there too.
 - Otherwise it prints `cadence: old` when `<dir>/PROJECT.md` is a file, the old path's.
 - Otherwise it prints `cadence: none`.
-- Each of those exits 0. It reads no file's contents and writes nothing.
-- When it can't look for one of those files, for a reason other than the file or its folder not being there, it prints `<file>: cannot read (<code>)`, such as `agile/project.md: cannot read (EACCES)`, and exits 1.
+- Each of those exits 0. It reads the contents of `records/state.json` and of no other file, and writes nothing.
+- When it can't look for one of those files, for a reason other than the file or its folder not being there, it prints `<file>: cannot read (<code>)`, such as `agile/project.md: cannot read (EACCES)`, and exits 1. A `records/state.json` that is there but can't be read gets the same line and exit 1, whatever else the folder holds, and so does one that isn't valid JSON: `records/state.json: cannot read (not JSON)`.
 - It exits 2 when the directory argument is missing or isn't a directory.
 
 ## Examples
