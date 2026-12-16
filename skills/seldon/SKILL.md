@@ -127,12 +127,11 @@ top-level folder:
   - A brief there: this is the brief rerun, as "The brief rerun" in "The
     draft" says. Check these in order:
     - **After the documents question:** your last turn ended on the documents
-      question in "A dump when documents are there". Or the dump turn ended on
-      the name line alone, the user then took `/seldon brief`, and a
-      which-design exchange came between. The text given before that question
-      or line is the rerun's change. Update the brief with it in this same turn,
-      as "The brief rerun" says, without asking what should change: the user
-      already gave it once.
+      question in "A dump when documents are there", or it did, the user
+      replied `/seldon brief`, and a which-design exchange came in between. The
+      text that question was asked about is the rerun's change. Update the brief
+      with it in this same turn, as "The brief rerun" says, without asking what
+      should change: the user already gave it once.
     - **Otherwise, reopen it:** Read `brief.md`, name it, and ask in one
       plain-prose question what should change. Recommend no path, since the
       user chose one when the brief was first written. Write nothing in that
@@ -254,26 +253,31 @@ these in order:
   - For a bare `/seldon`, go to "Where a run starts" for that design, with
     this run's arguments counted empty.
   - For a step name, take that name's route for that design.
+  - For a change given at the documents question, the text that question was
+    asked about is the change. Update that design's brief with it in this same
+    turn, as "The brief rerun" in "The draft" says, without asking what should
+    change.
 
   A reply matching none, or more than one, writes nothing, names the designs
   by title again as "Which design" says, and ends on the which-design question
   again. Every design's folder sits in `.planning/seldon/`, so `seldon` or
   `.planning/seldon` alone names no one design and is asked again.
-- **Name given:** with more than one design, your last turn ended on the name
-  line, and the reply is a folder name.
-  - **Fits and isn't taken,** as "A new design's name" says: the working
-    folder is `.planning/seldon/<name>/`. The dump is the text from the turn
-    that first showed the name line. Go to "The design folder" with it, and
-    the walk goes on in that folder as any new run's does.
-  - **Doesn't fit, or is taken:** write nothing, say why in one sentence, and
-    end on the name line again, on a line of its own, with nothing after it.
 - **Documents question answered:** your last turn ended on the documents
   question in "A dump when documents are there", and the user answered it. In
   the routes below, the text is the text that question was asked about, never
   the reply. A bare `/seldon`, with this run's arguments empty, isn't an
   answer: it's a new run that goes on from the files, and the text isn't used.
   Wherever a route ends on the documents question again, the question goes on
-  a line of its own, with nothing after it.
+  a line of its own, with nothing after it. Check these in order:
+  - **One of several designs:** with more than one design, the reply names
+    exactly one of them, alone or with words saying it's a change, and doesn't
+    say it's new work. It names one by its whole title, its folder name or its
+    number in the question, ignoring case, so `Toolshed repair log` never
+    names `Toolshed`. This comes before the folder name below because `2` or
+    `sowlist` would also fit as one. That design's folder is the working
+    folder and the text is the change. Update its brief with it in this same
+    turn, as "The brief rerun" in "The draft" says, without asking what should
+    change, and touch no other design.
   - **A folder name,** alone or with words saying it's new work:
     - **Fits and isn't taken,** as "A new design's name" says: the working
       folder is `.planning/seldon/<name>/` and the text is the dump, so never
@@ -283,11 +287,15 @@ these in order:
       and end on the documents question again.
   - **New work, with no name given:** write nothing, and end on the documents
     question again.
-  - **A change, in the user's own words:** the text is the change, just as it
-    is for a `/seldon brief` typed as the reply, which the step-name test
-    above has already taken to the brief rerun. Update that design's brief
-    with it in this same turn, as "The brief rerun" in "The draft" says,
-    without asking what should change.
+  - **A change, in the user's own words:**
+    - **With one design,** the text is the change, just as it is for a
+      `/seldon brief` typed as the reply, which the step-name test above has
+      already taken to the brief rerun. Update that design's brief with it in
+      this same turn, as "The brief rerun" in "The draft" says, without asking
+      what should change.
+    - **With more than one,** the reply names none of them, or more than one.
+      Write nothing, name the designs and end on the which-design question,
+      as "Which design" says.
   - **Anything else:** write nothing, and end on the documents question again.
     The text stays the one already given, unless the reply is itself a new
     description of work, which then takes its place.
@@ -461,8 +469,8 @@ read a design folder and don't judge a path on that text. Use no
 AskUserQuestion and no menu. The text may be new work or a change to a design
 that's there, and only the user can say which, so ask.
 
-With one design, your whole message is exactly these words, on one line, with
-nothing before or after them. This is the documents question:
+Your whole message is the documents question, on one line, with nothing before
+or after it. It has two forms. With one design it's exactly these words:
 
 ```
 There's already a design here: <title>. Is this new work, or a change to that design? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens.
@@ -472,16 +480,17 @@ There's already a design here: <title>. Is this new work, or a change to that de
 or quotes around it, or the design's folder when the check prints
 `title: none`.
 
-With more than one design, put one sentence first saying that `/seldon brief`
-reruns one design's brief and a bare `/seldon` goes on with one. Then end your
-message with exactly these words, on a line of their own, with nothing after
-them. This is the name line:
+With more than one design it's exactly these words:
 
 ```
-To design this as a new body of work in its own folder under .planning/seldon/, reply with a short name for that folder, in lowercase letters, digits and hyphens.
+There are already designs here: <designs>. Is this new work, or a change to one of those designs? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens. If it's a change, say which design.
 ```
 
-Either way, that last line ends your turn.
+`<designs>` names each design the way "Which design" does: by title, numbered
+from 1 in the designs check's order inside the sentence, with its folder
+beside it, and never as a list or menu.
+
+Either way, the question ends your turn.
 
 ### A new design's name
 

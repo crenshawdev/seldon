@@ -707,12 +707,14 @@ test('each line grader passes a designs check for the brief title, made right be
 
 // Written out here, not read from the skill, so a reworded block can't quietly carry the graders with it.
 const DOCUMENTS = "There's already a design here: Toolshed. Is this new work, or a change to that design? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens.";
+const SEVERAL = "There are already designs here: <designs>. Is this new work, or a change to one of those designs? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens. If it's a change, say which design.";
 
 test('the documents question reads the same in the skill, its two graders and the two saved histories', () => {
   const skill = readFileSync(join(root, 'skills/seldon/SKILL.md'), 'utf8');
   const block = /^```\n(There's already a design here: .*)\n```$/m.exec(skill);
   assert.ok(block, 'SKILL.md has no fenced documents question');
   assert.equal(block[1].replace('<title>', 'Toolshed'), DOCUMENTS);
+  assert.ok(skill.includes(`\n\`\`\`\n${SEVERAL}\n\`\`\`\n`), 'SKILL.md has no fenced several-design question, word for word');
   for (const file of ['evals/existing-brief/graders/asks-rerun-or-go-on.md', 'evals/new-design-name/graders/asks-for-name.md']) {
     const grader = load(file);
     assert.equal(passes(grader, DOCUMENTS), true, `${file} fails the documents question`);
