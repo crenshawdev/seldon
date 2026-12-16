@@ -551,6 +551,38 @@ This is for a step that asks whether the project is under Cadence, with `<dir>` 
 - When it can't look for one of those files, for a reason other than the file or its folder not being there, it prints `<file>: cannot read (<code>)`, such as `agile/project.md: cannot read (EACCES)`, and exits 1. A `records/state.json` that is there but can't be read gets the same line and exit 1, whatever else the folder holds, and so does one that isn't valid JSON: `records/state.json: cannot read (not JSON)`.
 - It exits 2 when the directory argument is missing or isn't a directory.
 
+### The designs
+
+```
+node lib/check.mjs --designs <dir>
+```
+
+This is for a step that looks for a design document or needs a design's title, with `<dir>` the project's `.planning/seldon/`, never one named design's folder: it says which designs there are, which documents each one holds and what each brief is titled.
+
+- It looks at `<dir>` itself, then at each folder directly inside it, and no deeper. It opens only the briefs, and writes nothing.
+- A folder holding a file named `brief.md` is a design. It prints three lines for each: `design: "<folder>"`, then `  title: "<title>"`, then `  documents: ` and the documents there, separated by commas. The folder is `<dir>` as given, joined with the folder's name.
+- The title is the text after `# ` on the brief's first line that starts with `# `. With no such line it prints `  title: none`, with no quotes.
+- The documents are whichever of `brief.md`, `prd.md`, `spine.md`, `epics.md` and `architecture.md` are files there, in that order. It lists `architecture.md` when it's there, though this contract gives that file no shape. Any other file is left out.
+- After the designs it prints two lines for each folder with no brief: `no brief: "<folder>"`, then its `  documents: ` line, which is `  documents: none` when it holds none of the five. A folder inside `<dir>` is listed when it holds anything at all, because its name is taken, and an empty one is left out. `<dir>` itself is listed only when it holds one of the five.
+- In both groups `<dir>` comes first, then the folders inside it, sorted by name in code-unit order.
+- With no design its first line is `seldon check: no design`, and any folders with no brief follow it. A `<dir>` that doesn't exist gets that same line, because a new project has no `.planning/seldon/` yet. No other mode accepts a missing folder.
+- Each of those exits 0. The folder and the title are quoted as JSON strings, so a quote mark, a control character or a line break in one stays escaped on its line. Nothing else from a file is printed.
+- When a folder can't be listed, or a document can't be looked up or a brief can't be read, for a reason other than not being there, it prints only `"<path>": cannot read (<code>)`, such as `".planning/seldon/ledger/brief.md": cannot read (EACCES)`, and exits 1. No entry is printed beside it, since a partial list would make a design look absent.
+- It exits 2 when the directory argument is missing, or is there and isn't a directory.
+
+It's no format check: a design whose documents break every rule above is listed like any other. A `.planning/seldon/` with Tally's brief and PRD at the top, a named design in `reminders/` that holds only its brief, and a `notes/` folder holding one text file prints:
+
+```
+design: ".planning/seldon"
+  title: "Tally"
+  documents: brief.md, prd.md
+design: ".planning/seldon/reminders"
+  title: "Tally reminders"
+  documents: brief.md
+no brief: ".planning/seldon/notes"
+  documents: none
+```
+
 ## Examples
 
 These are minimal. `samples/` has a complete set.
