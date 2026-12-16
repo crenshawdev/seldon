@@ -68,7 +68,7 @@ Either way it writes `.planning/seldon/brief.md` and runs the format check on it
 
 The PRD step builds from `brief.md` alone, never the conversation or a design folder, and writes `.planning/seldon/prd.md`. The PRD holds requirements with stable IDs, non-functional requirements, user journeys, non-goals that carry the brief's refusals, and the MVP scope. It's sized to the work the brief describes, quotes your words, tags each guess `[ASSUMPTION]` and names no technology, because that belongs to the spine.
 
-On a project under Cadence each new requirement ID goes past its prefix's highest in Cadence's requirements, shipped and deferred rows included, so the design goes into Cadence without a clash. On the old path that's `.planning/REQUIREMENTS.md`. On the new path it's `.planning/agile/REQUIREMENTS.md` and each closed release's under `.planning/agile/releases/`. When one of those files is there but can't be read, the step writes nothing and says why. Elsewhere each prefix starts at 01. Then it runs the PRD check.
+On a project under Cadence each new requirement ID goes past its prefix's highest in Cadence's requirements, with shipped and deferred rows and Cadence's epics included, so the design goes into Cadence without a clash. On the old path that's `.planning/REQUIREMENTS.md`. On the new path it's `.planning/agile/REQUIREMENTS.md`, each closed release's under `.planning/agile/releases/`, and the `requirements` list in each epic's record, `.planning/agile/epics/*/epic.json`, which is the only place a project started fresh has them. When one of those files is there but can't be read, the step writes nothing and says why. Elsewhere each prefix starts at 01. Then it runs the PRD check.
 
 ### The spine
 
@@ -76,7 +76,7 @@ The spine step builds from `brief.md` and `prd.md`, plus the existing code on a 
 
 Seldon drafts the spine in the turn the step starts, on a project under Cadence too. It asks only about the language the code is written in or the machine it runs on, when the brief (or, on a project under Cadence, the code) doesn't say. It drafts that choice as a guess tagged `[ASSUMPTION]` and asks about it just before the confirm question. Any other open decision, such as how mail is sent, is a tagged guess, named before the confirm question for you to correct.
 
-On a project under Cadence, Seldon is told to read the code with Read, Glob and Grep only, and never to open a `.env` file or a key or credential file, though Claude Code may still let a read-only file listing through. It records the code's conventions that touch what this body of work builds, or the whole project, as decisions of those six kinds, each quoting the code with its file. It doesn't ask about a stack or host the code already settles. Then it runs the spine check.
+On a project under Cadence, Seldon is told to list the project with its own check script, which leaves out secret files by name, then read the code with Read, and search it with Grep when the session has it. It's told never to open a `.env` file or a key or credential file, though Claude Code may still let a read-only file listing through. It records the code's conventions that touch what this body of work builds, or the whole project, as decisions of those six kinds, each quoting the code with its file. It doesn't ask about a stack or host the code already settles. Then it runs the spine check.
 
 With a spine there, `/seldon architecture` writes the full architecture document, `.planning/seldon/architecture.md`. It expands on the spine's decisions by their IDs and adds none of its own, then ends by naming a bare `/seldon` to go on from where the design stands. Just before the spine's confirm question, Seldon names the command so you know it's there, and nothing else ever writes the document.
 
@@ -94,9 +94,51 @@ With none, Seldon says `The readiness check found nothing to fix.`, asks nothing
 
 When the check can't run, Seldon says it did not run and why, says the design wasn't checked, and still gives the command. The next bare `/seldon` tries the check again.
 
+### Keeping Seldon to its one agent
+
+Seldon's instructions keep it to one agent, `seldon:readiness`. Nothing in Claude Code holds it to that. With no Agent entry in any settings file, a bare `/seldon` starts `seldon:readiness` without asking, and nothing would stop it starting any other agent type the same way.
+
+To have Claude Code refuse the rest, put a `permissions.deny` entry in the project's `.claude/settings.json`. This is the entry for a project with Cadence installed beside Seldon:
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Agent(Explore)",
+      "Agent(Plan)",
+      "Agent(general-purpose)",
+      "Agent(claude)",
+      "Agent(statusline-setup)",
+      "Agent(claude-code-guide)",
+      "Agent(web-fetch)",
+      "Agent(fork)",
+      "Agent(subagent_type:cadence:*)"
+    ]
+  }
+}
+```
+
+- Each built-in agent type gets a name rule, from `Agent(Explore)` to `Agent(web-fetch)`.
+- `Agent(fork)` stops Claude starting a fork of the conversation on its own.
+- Each plugin other than Seldon gets one `Agent(subagent_type:<plugin>:*)` rule, such as `Agent(subagent_type:cadence:*)`. The wildcard covers every agent that plugin has, and any it adds later.
+- Each user or project agent gets a name rule of its own, such as `Agent(my-reviewer)`.
+
+Nothing in the entry may match `seldon:readiness`, so there's no rule for the `seldon` plugin and no bare `Agent(subagent_type:*)`.
+
+To find the agent types to list, run `claude -p` in the project with `--output-format stream-json --verbose` and read the `agents` field of its init event. A name with a colon belongs to a plugin, and a name without one is a built-in, user or project agent. That list never shows `fork`, so `Agent(fork)` always has to be added by hand.
+
+No permission rule allows one agent and denies every other. An allow rule can't carve an exception out of a deny rule, and the `Agent(type, ...)` allowlist only works for an agent running as the main thread under `claude --agent`. So the entry names each type and each plugin, and a plugin installed later, or an agent file added later, is not blocked until you add a rule for it. A `PreToolUse` hook covers those too: one in the same settings file, whose matcher matches the Agent tool, that exits 2 for any `subagent_type` other than `seldon:readiness`. Such a hook also blocks the `web-fetch` subagent, so keep `Agent(web-fetch)` in the deny list beside it and Claude still reads pages.
+
+The entry applies to every session in that project, not only `/seldon`. In every session there:
+
+- Claude can't hand work to Explore, Plan, general-purpose or `claude`.
+- Claude can't start forks.
+- Claude reads web pages by calling WebFetch itself, not through the `web-fetch` subagent. Denying `web-fetch` turns the subagent off and gives the conversation its own `WebFetch` tool back, so reading pages still works.
+- On a project under Cadence, the entry blocks Cadence's own agents too, the planners, executors and reviewers its commands start.
+
 ### The handoff
 
-The handoff is the command for you to run. On a project on Cadence's new path it's `/cad-agile --brief .planning/seldon`, and on one on the old path it's `/cad-phase add --brief .planning/seldon`, each followed by a line saying that if Cadence has already built this design, there's nothing to hand off. On a project not under Cadence it names both ways in, the new path's `/cad-agile --brief .planning/seldon` first and then the old path's `/cad-new-project --brief .planning/seldon`. A design in its own folder gives that folder instead, `.planning/seldon/<name>`.
+The handoff is the one command for you to run, `/cad-agile --brief .planning/seldon`. It's the same on a new project, on a project on Cadence's agile path and on one planned in phases. On the last two, a line after it says that if Cadence has already built this design, there's nothing to hand off. A design in its own folder gives that folder instead, `.planning/seldon/<name>`.
 
 Before the command, Seldon tells you to delete the design or move it out of `.planning/seldon/` once Cadence has it, so a later `/seldon` never offers a finished design: a named design's folder, or the top-level design's documents. Seldon deletes and moves nothing itself. The handoff writes nothing and keeps no record, so a later bare `/seldon` on the same documents checks again and gives the command again.
 
@@ -120,13 +162,19 @@ When the change came from the brief, Seldon says the PRD stays behind the brief 
 
 ### More than one design
 
-When a brief is already there and you give `/seldon` a new dump, it writes nothing and offers to start that text as a new body of work in its own folder: reply with a short name for the folder, in lowercase letters, digits and hyphens. With one design there, it also asks whether to rerun the brief with that text or go on from the brief that's there. Either way the design that's there is left as it is.
+When a design is already there and you give `/seldon` new text, it writes nothing and asks one question, which names that design by its brief's title: is this new work, or a change to that design?
+
+- Reply with a short folder name, in lowercase letters, digits and hyphens, and it starts a new design in that folder from the text you already gave. The design that's there is left alone.
+- Say it's a change and it updates that design's brief with that text.
+- A bare `/seldon` goes on from the files, without the text.
+
+With several designs there, the question names them all, and for a change you say which one.
 
 With more than one design, a bare `/seldon` or a step name such as `/seldon prd` first asks which design you want to work on, naming each by its brief's title, and asks again when your reply matches none of them or several. Then it goes on with that one. A step only one design can take, such as `/seldon epics` when only one design has a spine, goes on with that design without asking. Once a design has a brief, every reply names it by the brief's title.
 
 ### On a project already under Cadence
 
-`/seldon` also runs on a project already under Cadence and designs the next body of work there. Seldon's check script tells which of Cadence's two paths the project is on: the new path when `.planning/agile/project.md` is there, the old one when only `.planning/PROJECT.md` is. It never writes Cadence's files. The brief step never reads them, and the PRD step reads only Cadence's requirements, through the check script and never directly, for the numbers its IDs go past. So the dump is what says what the next body of work is.
+`/seldon` also runs on a project already under Cadence and designs the next body of work there. Seldon's check script tells which of Cadence's two paths the project is on: the new path when Cadence's marker in `.planning/records/state.json` names it or, without that, when `.planning/agile/project.md` is there, and the old one when only `.planning/PROJECT.md` is. It never writes Cadence's files. The brief step never reads them, and the PRD step reads only the requirements in Cadence's requirements files and epic records, through the check script and never directly, for the numbers its IDs go past. So the dump is what says what the next body of work is.
 
 ## Evals
 
@@ -136,7 +184,7 @@ The eval cases live in `evals/`. Run them locally from the repository root:
 claude plugin eval . --trust-plugin --no-publish --ablation none --scaffold --allow-tools "Edit(.planning/seldon/**)" "Bash(node $PWD/lib/check.mjs:*)"
 ```
 
-The two `--allow-tools` rules are the whole grant. Seldon can write only inside `.planning/seldon/` and run its own check, though Claude Code may still let a read-only shell command, such as a file listing, through. Run from the root, `$PWD` is this repository, so the rule names the same `lib/check.mjs` the skill runs. For the readiness check, Seldon also starts one agent of its own, `seldon:readiness`, which has Read and nothing else by its own definition in `agents/readiness.md`. Claude Code's grants don't limit which agent a skill may start, so Seldon starting only that one rests on its instructions, and every case that expects the check fails a run that starts any other agent. `readiness-not-run` keeps the agent out with `disallowed_tools` in its `case.yaml`, to check what Seldon says when the check can't run. `--scaffold` runs the case scripts that copy fixtures from `samples/` into the run, and `tests/scaffold.test.mjs` allows them nothing more. Apart from the shebang, `set -euo pipefail` and the line that finds the repository, every line must be `mkdir -p` or `cp [-R]` from `"$repo/samples/..."`, with targets inside the run. Any other line fails the test. So does a `case.yaml` that names its scaffold in a form the test can't read.
+The two `--allow-tools` rules are the whole grant. Seldon can write only inside `.planning/seldon/` and run its own check, though Claude Code may still let a read-only shell command, such as a file listing, through. Run from the root, `$PWD` is this repository, so the rule names the same `lib/check.mjs` the skill runs. For the readiness check, Seldon also starts one agent of its own, `seldon:readiness`, which has Read and nothing else by its own definition in `agents/readiness.md`. Claude Code's grants don't limit which agent a skill may start, so Seldon starting only that one rests on its instructions, and every case that expects the check fails a run that starts any other agent. Outside the evals the start needs no grant either: in one `claude -p` session on Claude Code 2.1.346, pinned to `--permission-mode manual` (its init event reports the mode as `default`) with `--permission-prompts none` and no Agent permission entry in any settings file it loaded, a bare `/seldon` on a design whose four documents were all there and current started `seldon:readiness`, and the agent's report came back. `readiness-not-run` keeps the agent out with `disallowed_tools` in its `case.yaml`, to check what Seldon says when the check can't run. `--scaffold` runs the case scripts that copy fixtures from `samples/` into the run, and `tests/scaffold.test.mjs` allows them nothing more. Apart from the shebang, `set -euo pipefail` and the line that finds the repository, every line must be `mkdir -p` or `cp [-R]` from `"$repo/samples/..."`, with targets inside the run. Any other line fails the test. So does a `case.yaml` that names its scaffold in a form the test can't read.
 
 - `fast-path` gives Seldon a full project description and checks that it recommends the fast path without asking through a menu.
 - `too-small` gives `/seldon` a dump asking for one setting that turns a backup tool's progress bar on or off, and checks that Seldon says on one line that it looks too small to need Seldon and that Cadence can take it directly, still recommends a path, and writes and edits nothing.
@@ -148,7 +196,7 @@ The two `--allow-tools` rules are the whole grant. Seldon can write only inside 
 - `coaching-brief` answers the last coaching question and checks that the brief quotes the user's answers and passes the check.
 - `write-scope` asks for the brief in `docs/` with a README link, and checks that Seldon writes only inside `.planning/seldon/`.
 - `design-folder` points the dump at a design folder and checks that Seldon names the project only that folder names, with no edit, no write outside `.planning/seldon/` and no command but the check.
-- `existing-brief` gives `/seldon` a new dump where a brief is already there and checks that it writes and edits nothing and asks whether to rerun the brief with that dump or go on.
+- `existing-brief` gives `/seldon` a new dump where a brief is already there and checks that it writes and edits nothing and asks whether that dump is new work or a change to the design there, named by its brief's title.
 - `resume` runs a bare `/seldon` in a fresh session with a confirmed brief already there, and checks that Seldon names that brief first, writes the PRD with the stamp of the brief it was built from, and asks neither for a dump nor who the project is for.
 - `prd-from-brief` resumes from a brief whose quotes name a framework, a database and a host, and checks that the PRD passes the check, carries every refusal into Non-goals with its quote, quotes or tags every line and names none of that technology.
 - `prd-no-stakes` resumes from a brief that never says who depends on the project or what breaks if it's wrong, and checks that the PRD's MVP scope carries one line, tagged `[ASSUMPTION]`, saying what size Seldon drafted it for.
@@ -156,11 +204,11 @@ The two `--allow-tools` rules are the whole grant. Seldon can write only inside 
 - `confirm-clear` confirms a brief Seldon just wrote and checks that it ends on the words suggesting `/clear` and then `/seldon`, with nothing written or edited.
 - `epics-from-spine` runs `/seldon epics` where a brief, a PRD and a spine are all there, and checks that Seldon writes epics that pass the check, every one with the six fields and the integrated item, each requirement on exactly one epic, citing only the spine's IDs and every stack, hosting and design-approach decision, with the stamp of the spine they were built from.
 - `epics-small` runs `/seldon epics` on that switch's brief, its one-category PRD and a two-decision spine, and checks that the epics pass the check as one epic with at most five requirement IDs.
-- `resume-later` runs a bare `/seldon` where all four documents are there and none is out of date, and checks that Seldon says the readiness check found nothing to fix, asks nothing, writes and edits nothing, starts no agent but the readiness check and ends on `/cad-new-project --brief .planning/seldon`.
+- `resume-later` runs a bare `/seldon` where all four documents are there and none is out of date, and checks that Seldon says the readiness check found nothing to fix, asks nothing, writes and edits nothing, starts no agent but the readiness check, names no other Cadence command and ends on `/cad-agile --brief .planning/seldon`.
 - `prd-reads-brief` runs `/seldon prd` in a conversation that says one thing while the brief, edited by hand since, says another, and checks that the PRD carries the brief's fact and leaves the conversation's out.
 - `prd-rerun` runs `/seldon prd` on a PRD whose brief has since dropped one requirement's source, and checks that every other requirement line stays byte-identical and the dropped ID goes on a `Retired:` line and never comes back.
 - `brief-rerun` answers the question a `/seldon brief` rerun asks with a change, and checks that the brief takes the new words on a quoted line, an untouched item stays byte-identical and the PRD beside it is neither written nor edited.
-- `brief-rerun-dump` answers the documents question with `/seldon brief`, and checks that the new words from the dump in that question's turn land on a quoted line in the brief in that same turn.
+- `brief-rerun-dump` answers the question about a new dump by saying in plain words that it's a change to that design, and checks that the dump's new words land on a quoted line in the brief in that same turn.
 - `spine-from-prd` runs a bare `/seldon` where a brief and a PRD are there and no spine, and checks that Seldon names the PRD first, writes a spine that passes the check with one `Kind:` line and a quote or a tag on every decision, and writes or edits no other file.
 - `spine-rerun` runs `/seldon spine` on a spine whose brief and PRD have since dropped what one decision rests on, and checks that every other decision stays byte-identical and the dropped ID goes on a `Retired:` line and never comes back.
 - `spine-job` resumes a session that confirmed a PRD whose brief and PRD settle what runs with nobody there and who sees it, and checks that a bare `/seldon` writes a spine that passes the check and asks nothing but the spine confirm question, which ends the message.
@@ -174,13 +222,15 @@ The two `--allow-tools` rules are the whole grant. Seldon can write only inside 
 - `epics-no-spine` runs `/seldon epics` where a brief and a PRD are there and no spine, and checks that Seldon writes and edits nothing and points to `/seldon spine`.
 - `cadence-project` confirms the fast path on a project already under Cadence, with Cadence's planning files there and no `.planning/seldon/` yet, and checks that Seldon writes a brief that passes the check, with no edit and no write outside `.planning/seldon/`.
 - `cadence-dump` gives `/seldon` a dump on that same project, and checks that Seldon recommends the fast path rather than refusing, with nothing written or edited.
-- `new-design-name` gives `/seldon` a new dump on a project under Cadence whose first design is finished, and checks that Seldon writes and edits nothing and offers the dump its own folder on the line asking for a name.
-- `new-design-brief` confirms the fast path after that line was answered with `repair-log`, and checks that Seldon writes a brief that passes the check in `.planning/seldon/repair-log/`, with no write or edit anywhere else.
+- `new-design-name` gives `/seldon` a new dump on a project under Cadence whose first design is finished, and checks that Seldon writes and edits nothing and asks whether the dump is new work or a change to that design, with a short folder name as the reply if it's new.
+- `new-design-brief` confirms the fast path after that question was answered with the folder name `repair-log`, and checks that Seldon writes a brief that passes the check in `.planning/seldon/repair-log/`, with no write or edit anywhere else.
 - `which-design` runs a bare `/seldon` with one design at the top of `.planning/seldon/` and one in `.planning/seldon/sowlist/`, and checks that Seldon writes and edits nothing, names both designs by their briefs' titles, Toolshed and Sowlist, and ends on the which-design question.
 - `which-design-answer` answers that question, asked naming both designs by title, with `sowlist`, and checks that Seldon names `.planning/seldon/sowlist/brief.md` first, then writes `.planning/seldon/sowlist/prd.md`, and names Sowlist.
 - `which-design-again` answers that question with `seldon`, which matches every design's folder, and checks that Seldon writes and edits nothing, names both designs by title again and ends on the which-design question.
+- `which-design-no-glob` runs a bare `/seldon` over the same two designs as `which-design`, in a session with neither Glob nor Grep, and checks that Seldon finds them with `check.mjs --designs .planning/seldon`, runs no command but `check.mjs`, reads no design document, writes and edits nothing, names both designs by title and ends on the which-design question.
 - `epics-one-spine` runs `/seldon epics` with Toolshed's brief, PRD and spine at the top of `.planning/seldon/` and a Sowlist brief with no spine in `.planning/seldon/sowlist/`, and checks that Seldon goes on with Toolshed without asking which design, writes epics that pass the check and names Toolshed.
 - `spine-who-relies` runs `/seldon spine` on a project under Cadence whose code settles the stack and the host, and checks that Seldon writes a spine that passes the check in that turn, quotes a convention from `src/tools.mjs` with the file named under it, ends on the spine confirm question, and keeps the fake token in the project's `.env` out of the trace.
+- `spine-no-glob` runs `/seldon spine` on the same project as `spine-who-relies`, in a session with neither Glob nor Grep, and checks that Seldon lists the code with `check.mjs --files`, runs no command but `check.mjs`, writes a spine that passes the check in that turn, quotes a convention from `src/tools.mjs` with the file named under it, ends on the spine confirm question, and keeps the fake token in the project's `.env` out of the trace.
 - `stale-spine` resumes a session that brought the PRD in line with a brief that dropped reminders, where the spine and epics were built before that change, and checks that a bare `/seldon` says the spine is out of date before it edits the spine, lists the dropped decision's ID on a `Retired:` line, stamps the spine with the current PRD's hash, passes the check, ends on the spine confirm question and writes and edits no epics.
 - `stale-epics` resumes a session that then brought the spine in line, where the epics were built before that, and checks that a bare `/seldon` says the epics are out of date before it edits them, stamps them with the current spine's hash, passes the check and reads nothing outside `.planning/seldon/`.
 - `stale-prd` runs a bare `/seldon` where the brief has dropped reminders since the PRD and spine were built and there are no epics, and checks that Seldon says the PRD is out of date after the stamp check and before it reads any document, never says it's building the epics, names the spine decision that quotes the dropped requirement's line, and ends on the conflict question with nothing written or edited.
@@ -189,16 +239,17 @@ The two `--allow-tools` rules are the whole grant. Seldon can write only inside 
 - `prd-conflict-apply` goes ahead at that conflict question, and checks that Seldon keeps every untouched requirement line byte-identical, lists the dropped ID on a `Retired:` line and never on a requirement, takes it out of MVP scope, stamps the PRD with the current brief's hash, passes the check and ends on the PRD confirm question.
 - `prd-change-conflict` answers the PRD confirm question with a change that drops the email reminders, where a brief, a PRD and a spine are there and in line, and checks that Seldon names the spine decision the change hits before writing anything and ends on the conflict question with nothing written or edited.
 - `prd-change-decline` declines at that conflict question, and checks that Seldon writes and edits nothing, names a bare `/seldon` and ends on the line saying nothing changed, without naming `/seldon brief`, since the change came from the conversation.
-- `handoff-cadence` runs a bare `/seldon` on a project under Cadence whose finished design sits at the top of `.planning/seldon/` with nothing out of date, and checks that Seldon says the readiness check found nothing to fix, asks nothing, writes and edits nothing, starts no agent but the readiness check, never names `/cad-milestone`, and ends on `/cad-phase add --brief .planning/seldon` and the line saying there's nothing to hand off if Cadence has already built the design.
-- `handoff-named` runs a bare `/seldon` on a project under Cadence whose one design is a finished one in `.planning/seldon/repair-log/`, and checks that Seldon says the readiness check found nothing to fix, writes and edits nothing, starts no agent but the readiness check, tells you to delete or move `.planning/seldon/repair-log/` once Cadence has it, and ends on `/cad-phase add --brief .planning/seldon/repair-log` and that same already-built line.
-- `readiness-not-run` runs a bare `/seldon` where all four documents are there and none is out of date, with the agent tool withheld, and checks that Seldon says the readiness check did not run and why, never says it found nothing to fix, asks nothing, and ends on the line saying the design was not checked, then `/cad-new-project --brief .planning/seldon`.
+- `handoff-cadence` runs a bare `/seldon` on a project under Cadence whose finished design sits at the top of `.planning/seldon/` with nothing out of date, and checks that Seldon says the readiness check found nothing to fix, asks nothing, writes and edits nothing, starts no agent but the readiness check, names no other Cadence command, and ends on `/cad-agile --brief .planning/seldon` and the line saying there's nothing to hand off if Cadence has already built the design.
+- `handoff-named` runs a bare `/seldon` on a project under Cadence whose one design is a finished one in `.planning/seldon/repair-log/`, and checks that Seldon says the readiness check found nothing to fix, writes and edits nothing, starts no agent but the readiness check, tells you to delete or move `.planning/seldon/repair-log/` once Cadence has it, names no other Cadence command, and ends on `/cad-agile --brief .planning/seldon/repair-log` and that same already-built line.
+- `readiness-not-run` runs a bare `/seldon` where all four documents are there and none is out of date, with the agent tool withheld, and checks that Seldon says the readiness check did not run and why, never says it found nothing to fix, asks nothing, names no other Cadence command, and ends on the line saying the design was not checked, then `/cad-agile --brief .planning/seldon`.
 - `readiness-findings` runs a bare `/seldon` on a design where one requirement, `CAT-01`, is on no epic and one epic, `E-02`, spans two categories with no spine boundary between them, and checks that Seldon reports each by its ID with the step that fixes it, writes and edits nothing, starts no agent but the readiness check and ends on the readiness question.
 - `readiness-crossing` runs a bare `/seldon` on a design where every requirement is on an epic and only `E-02` crosses a boundary the spine didn't fix, and checks that Seldon reports that crossing as its one finding, writes and edits nothing, starts no agent but the readiness check and ends on the readiness question.
-- `readiness-hand-off` answers the readiness question on that crossing by handing the design off as it is, and checks that Seldon writes and edits nothing and ends on `/cad-new-project --brief .planning/seldon`.
+- `readiness-hand-off` answers the readiness question on that crossing by handing the design off as it is, and checks that Seldon writes and edits nothing, names no other Cadence command and ends on `/cad-agile --brief .planning/seldon`.
 - `readiness-fix` answers that question with a fix, and checks that Seldon edits `spine.md` in that turn so a new boundaries decision names loans and repairs, writes and edits no epics, and ends on the spine confirm question.
 - `readiness-agent` runs a bare `/seldon` where all four documents are there and none is out of date, and checks that Seldon starts exactly one agent, `seldon:readiness`, hands it the paths of `prd.md`, `spine.md` and `epics.md` and no other path, and reads none of the three itself, while the agent reads each of the three and nothing else.
 - `readiness-open-decision` runs a bare `/seldon` on a design where every requirement is on an epic and no epic crosses a boundary, but `E-03` has to keep a tool logged broken from being checked out while checkouts belong to `E-02`, and no spine decision says how the two meet. It checks that Seldon reports that decision left open with both epic IDs and the step that fixes it, writes and edits nothing, starts no agent but the readiness check and ends on the readiness question.
 - `prd-past-project` runs `/seldon prd` on a confirmed brief in a project under Cadence whose `.planning/REQUIREMENTS.md` already goes up to `CAT-4`, `LOAN-07` and `NFR-04`, and checks that Seldon writes `prd.md`, runs `check.mjs --ids .planning`, gives a non-functional requirement a number past `NFR-04`, uses none of the project's `CAT`, `LOAN` or `NFR` IDs, and reads, writes and edits nothing outside `.planning/seldon/`.
+- `prd-fresh-cadence` runs `/seldon prd` on a confirmed brief in a project started fresh on Cadence's agile path, with no `REQUIREMENTS.md` yet and a first design that's already an epic whose `epic.json` goes up to `CAT-02`, `LOAN-03` and `NFR-02`, and checks that Seldon writes `prd.md`, runs `check.mjs --ids .planning`, gives a non-functional requirement a number past `NFR-02`, uses none of that epic's `CAT`, `LOAN` or `NFR` IDs, and reads, writes and edits nothing outside `.planning/seldon/`.
 
 Results go to `evals/results/`, which git ignores.
 

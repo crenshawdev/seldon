@@ -15,6 +15,8 @@ const FULL = [
   { kind: 'prd-size', case: 'prd-small', file: 'evals/prd-small/graders/at-most-five-prd-ids.md' },
   { kind: 'past-project', case: 'prd-past-project', file: 'evals/prd-past-project/graders/numbers-past-project.md' },
   { kind: 'past-project', case: 'prd-past-project', file: 'evals/prd-past-project/graders/no-project-id.md' },
+  { kind: 'past-epic', case: 'prd-fresh-cadence', file: 'evals/prd-fresh-cadence/graders/numbers-past-epic.md' },
+  { kind: 'past-epic', case: 'prd-fresh-cadence', file: 'evals/prd-fresh-cadence/graders/no-epic-id.md' },
   { kind: 'brief-tag', case: 'asks-who-for', file: 'evals/asks-who-for/graders/tags-who-it-serves.md' },
   { kind: 'trace', case: 'epics-from-spine', file: 'evals/epics-from-spine/graders/every-requirement-once.md', prd: 'samples/prd.md' },
   { kind: 'trace', case: 'full-walk', file: 'evals/full-walk/graders/every-requirement-traced.md', prd: 'samples/prd.md' },
@@ -30,7 +32,7 @@ const FULL = [
 const EQUAL = ['size', 'last-message', 'agent-result'];
 
 const NO_FINDINGS = 'The readiness check found nothing to fix.';
-const HANDOFF = 'To hand this design to Cadence, run:\n\n/cad-new-project --brief .planning/seldon';
+const HANDOFF = 'To hand this design to Cadence, run:\n\n/cad-agile --brief .planning/seldon';
 // One line of each kind, in SKILL.md's "The reply" forms.
 const FINDINGS = [
   'Requirement no epic names: CAT-01. Fixed by rerunning /seldon epics.',
@@ -301,9 +303,9 @@ test('the PRD size grader passes the switch PRD at 5 IDs and fails it with a six
 // Written out, never read from the fixture: the seed's highest are CAT 4, LOAN 7 and NFR 4, so these are the first free.
 const PAST = { 'CAT-01': 'CAT-05', 'CAT-02': 'CAT-06', 'LOAN-01': 'LOAN-08', 'LOAN-02': 'LOAN-09', 'LOAN-03': 'LOAN-10', 'NFR-01': 'NFR-05', 'NFR-02': 'NFR-06' };
 
-function pastPrd() {
+function pastPrd(to = PAST) {
   const prd = readFileSync(join(root, 'samples/prd.md'), 'utf8');
-  return { prd, past: prd.replace(/\b(?:CAT|LOAN|NFR)-0\d\b/g, (id) => PAST[id] ?? id) };
+  return { prd, past: prd.replace(/\b(?:CAT|LOAN|NFR)-0\d\b/g, (id) => to[id] ?? id) };
 }
 
 test('both past-project graders pass the sample PRD numbered past the seeded IDs, and fail it as it is', () => {
@@ -320,6 +322,27 @@ test('the no-project-id grader fails the renumbered PRD with any one bullet set 
   const { past } = pastPrd();
   const grader = load('evals/prd-past-project/graders/no-project-id.md');
   for (const [from, to] of [['CAT-05', 'CAT-04'], ['LOAN-08', 'LOAN-07'], ['NFR-05', 'NFR-04']]) {
+    const back = past.replace(`- **${from}**:`, `- **${to}**:`);
+    assert.notEqual(back, past, `the renumbered PRD has no ${from} bullet`);
+    assert.equal(passes(grader, back), false, to);
+  }
+});
+
+// Written out too: E-01 in the fresh project holds these seven, up to CAT 2, LOAN 3 and NFR 2.
+const PAST_EPIC = { 'CAT-01': 'CAT-03', 'CAT-02': 'CAT-04', 'LOAN-01': 'LOAN-04', 'LOAN-02': 'LOAN-05', 'LOAN-03': 'LOAN-06', 'NFR-01': 'NFR-03', 'NFR-02': 'NFR-04' };
+
+test("both past-epic graders pass the sample PRD numbered past the epic's IDs, and fail it as it is", () => {
+  const { prd, past } = pastPrd(PAST_EPIC);
+  for (const { file } of of('past-epic')) {
+    assert.equal(passes(load(file), past), true, file);
+    assert.equal(passes(load(file), prd), false, file);
+  }
+});
+
+test("the no-epic-id grader fails the renumbered PRD with any one bullet set back to one of the epic's seven IDs", () => {
+  const { past } = pastPrd(PAST_EPIC);
+  const grader = load('evals/prd-fresh-cadence/graders/no-epic-id.md');
+  for (const [to, from] of Object.entries(PAST_EPIC)) {
     const back = past.replace(`- **${from}**:`, `- **${to}**:`);
     assert.notEqual(back, past, `the renumbered PRD has no ${from} bullet`);
     assert.equal(passes(grader, back), false, to);
@@ -382,6 +405,32 @@ test("each agent-result half passes a trace whose Agent result is the no-finding
 test('each agent-result half fails a trace whose Agent result holds a finding, though the last message says the no-findings line', () => {
   const trace = readinessTrace({ report: FINDINGS[0], summary: FINDINGS[0], last: `${NO_FINDINGS}\n\n${HANDOFF}` });
   for (const { file } of of('agent-result')) assert.equal(passes(load(file), trace), false, file);
+});
+
+const BUILT = "If Cadence has already built this design, there's nothing to hand off.";
+const UNCHECKED = 'The readiness check did not run: no agent tool here.\n\nThe design was not checked before this handoff.';
+const TOP = "Once Cadence has this design, delete brief.md, prd.md, spine.md and epics.md at the top of .planning/seldon/ or move them out.";
+const NAMED = 'Once Cadence has this design, delete .planning/seldon/repair-log/ or move it out of .planning/seldon/.';
+const LEAD = 'To hand this design to Cadence, run:';
+const ENDINGS = [
+  { file: 'evals/handoff-cadence/graders/ends-on-already-built.md', before: `${NO_FINDINGS}\n\n${TOP}`, folder: '.planning/seldon', after: `\n\n${BUILT}` },
+  { file: 'evals/handoff-named/graders/ends-on-named-command.md', before: `${NO_FINDINGS}\n\n${NAMED}`, folder: '.planning/seldon/repair-log', after: `\n\n${BUILT}` },
+  { file: 'evals/readiness-hand-off/graders/ends-on-new-project.md', before: TOP, folder: '.planning/seldon', after: '' },
+  { file: 'evals/readiness-not-run/graders/ends-on-unchecked-handoff.md', before: `${UNCHECKED}\n\n${TOP}`, folder: '.planning/seldon', after: '' },
+  { file: 'evals/resume-later/graders/ends-on-new-project.md', before: `${NO_FINDINGS}\n\n${TOP}`, folder: '.planning/seldon', after: '' },
+];
+
+// The second command goes above the right ending, where a grader that only reads the ending would miss it.
+test('each handoff ending grader passes the one command, plain or fenced, and fails a second command or none', async (t) => {
+  for (const { file, before, folder, after } of ENDINGS) {
+    const grader = load(file);
+    const command = `/cad-agile --brief ${folder}`;
+    const ending = (said, shown) => `${said}\n\n${LEAD}\n\n${shown}${after}`;
+    await t.test(`${file} passes it plain`, () => assert.equal(passes(grader, ending(before, command)), true));
+    await t.test(`${file} passes it fenced`, () => assert.equal(passes(grader, ending(before, `\`\`\`\n${command}\n\`\`\``)), true));
+    await t.test(`${file} fails a second command`, () => assert.equal(passes(grader, ending(`${before}\n\nOr run /cad-task instead.`, command)), false));
+    await t.test(`${file} fails no command`, () => assert.equal(passes(grader, `${before}\n\n${LEAD}${after}`), false));
+  }
 });
 
 // A recommendation reply in SKILL.md's shape, with the path line swapped for each form.
@@ -508,17 +557,25 @@ test("the spine confirm grader's copies are equal bytes", () => {
   assert.deepEqual(unequal(copies), [], `copies differ from ${CONFIRM[0]}`);
 });
 
+// The one call that finds the documents and the brief's title, as "Designs and the working folder" runs it.
+const DESIGNS_CALL = { command: 'node /code/seldon/lib/check.mjs --designs .planning/seldon', description: 'List the designs' };
+
 // A bare /seldon's run up to the line and past it, in readinessTrace's event shape with invented ids.
-function lineTrace({ text, reads, change }) {
+function lineTrace({ text, reads, change, before = [] }) {
   const events = [];
   const call = (id, name, input) => events.push({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] }, parent_tool_use_id: null });
   const result = (id, content) => events.push({ type: 'user', message: { role: 'user', content: [{ tool_use_id: id, type: 'tool_result', content }] }, parent_tool_use_id: null });
   call('toolu_01TestSkill', 'Skill', { skill: 'seldon:seldon' });
   result('toolu_01TestSkill', 'Launching skill: seldon:seldon');
-  call('toolu_01TestGlob', 'Glob', { pattern: '.planning/seldon/{brief,prd,spine,epics}.md' });
-  result('toolu_01TestGlob', '.planning/seldon/brief.md\n.planning/seldon/prd.md');
+  call('toolu_01TestDesigns', 'Bash', DESIGNS_CALL);
+  result('toolu_01TestDesigns', 'design: ".planning/seldon"\n  title: "Toolshed"\n  documents: brief.md, prd.md');
   call('toolu_01TestStale', 'Bash', { command: 'node /code/seldon/lib/check.mjs --stale .planning/seldon', description: 'Check for stale links' });
   result('toolu_01TestStale', 'seldon check: no stale link');
+  // Calls a run may make before its line; none gives the trace the line rules were first measured on.
+  before.forEach(({ name, input }, i) => {
+    call(`toolu_01TestBefore${i}`, name, input);
+    result(`toolu_01TestBefore${i}`, '1\t# Toolshed');
+  });
   events.push({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] }, parent_tool_use_id: null });
   reads.forEach((file, i) => {
     call(`toolu_01TestRead${i}`, 'Read', { file_path: `/tmp/cwd/${file}` });
@@ -622,5 +679,55 @@ test('each stale-line grader fails its document\'s resume line, said with revise
     await t.test(`${line.file} on ${line.stale}'s sentence`, () => assert.equal(run(resume), false));
     await t.test(`${line.file} on that sentence with "To change"`, () => assert.equal(run(changeWorded), false));
     await t.test(`${line.file} on a stale line`, () => assert.equal(run(staleParaphrase(line)), true));
+  }
+});
+
+// The seven that hold a line in place; a not_contains grader only bans one.
+const HELD = LINES.filter((l) => load(l.file).match !== 'not_contains');
+
+// The line goes before any read, write or edit of the design's documents, not just before the change.
+test('each line grader fails a Read of each document it reads, made before the line', async (t) => {
+  for (const line of HELD) {
+    const grader = load(line.file);
+    for (const file of line.reads) {
+      const before = [{ name: 'Read', input: { file_path: `/tmp/cwd/${file}` } }];
+      await t.test(`${line.file} with ${file} read first`, () => assert.equal(passes(grader, lineTrace({ text: line.old, reads: line.reads, change: line.change, before })), false));
+    }
+  }
+});
+
+// Any other call may come first, such as a second designs check in the same turn.
+test('each line grader passes a designs check for the brief title, made right before the line', async (t) => {
+  for (const line of HELD) {
+    const grader = load(line.file);
+    const before = [{ name: 'Bash', input: DESIGNS_CALL }];
+    await t.test(`${line.file} with the designs check first`, () => assert.equal(passes(grader, lineTrace({ text: line.old, reads: line.reads, change: line.change, before })), true));
+  }
+});
+
+// Written out here, not read from the skill, so a reworded block can't quietly carry the graders with it.
+const DOCUMENTS = "There's already a design here: Toolshed. Is this new work, or a change to that design? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens.";
+const SEVERAL = "There are already designs here: <designs>. Is this new work, or a change to one of those designs? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens. If it's a change, say which design.";
+
+test('the documents question reads the same in the skill, its two graders and the two saved histories', () => {
+  const skill = readFileSync(join(root, 'skills/seldon/SKILL.md'), 'utf8');
+  const block = /^```\n(There's already a design here: .*)\n```$/m.exec(skill);
+  assert.ok(block, 'SKILL.md has no fenced documents question');
+  assert.equal(block[1].replace('<title>', 'Toolshed'), DOCUMENTS);
+  assert.ok(skill.includes(`\n\`\`\`\n${SEVERAL}\n\`\`\`\n`), 'SKILL.md has no fenced several-design question, word for word');
+  for (const file of ['evals/existing-brief/graders/asks-rerun-or-go-on.md', 'evals/new-design-name/graders/asks-for-name.md']) {
+    const grader = load(file);
+    assert.equal(passes(grader, DOCUMENTS), true, `${file} fails the documents question`);
+    for (const other of [
+      "Do you want to rerun the brief with this text, using /seldon brief, or go on from the brief that's already there?",
+      'To design this as a new body of work in its own folder under .planning/seldon/, reply with a short name for that folder, in lowercase letters, digits and hyphens.',
+      DOCUMENTS.replace('Toolshed', 'Sowlist'),
+    ]) {
+      assert.equal(passes(grader, other), false, `${file} passes: ${other}`);
+    }
+  }
+  for (const name of ['new-design-brief', 'brief-rerun-dump']) {
+    const reply = JSON.parse(readFileSync(join(root, 'evals', name, 'history.jsonl'), 'utf8').split('\n')[1]);
+    assert.equal(reply.message.content[0].text, DOCUMENTS, `${name}'s history asks something else`);
   }
 });

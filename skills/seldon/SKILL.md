@@ -40,11 +40,12 @@ epics in build order, from the PRD and the spine alone, at
 - When the user asks for the brief, or anything else, somewhere else - a
   `docs/` file, the README - say that you write only inside `.planning/seldon/`,
   and don't do it.
-- The only commands you run are six: the four checks, the brief's in "The
+- The only commands you run are nine: the four checks, the brief's in "The
   check", the PRD's in "The PRD check", the spine's in "The spine check" and
-  the epics' in "The epics check", the stale check in "Stamps and stale
-  links", and the IDs check in "The project's IDs", each exactly as written
-  there.
+  the epics' in "The epics check", the designs check in "Designs and the
+  working folder", the path check in "Where a run starts", the stale check in
+  "Stamps and stale links", the files check in "Listing files", and the IDs
+  check in "The project's IDs", each exactly as written there.
 - No persona and no role-play. Speak as Seldon, plainly.
 </rules>
 
@@ -71,20 +72,20 @@ more, follow that name's route below. Four are step names, `brief`, `prd`,
 holds wherever the conversation stands and whatever files exist, so don't look
 at the conversation for it.
 
-Each route settles the working folder before it looks for files. With more
-than one design, a step goes on with the one design holding the file it builds
-from, and doesn't ask: a PRD for `spine`, and a spine for `epics` and
-`architecture`. Find it with Glob for that file at the top of
-`.planning/seldon/` and in `.planning/seldon/*/`. When no design or more than
-one holds it, or the step is `brief` or `prd`, which every design can take,
+Each route settles the working folder before it looks for files, and finds
+both in the designs check's output, as "Designs and the working folder" says.
+With more than one design, a step goes on with the one design holding the
+file it builds from, and doesn't ask: a PRD for `spine`, and a spine for
+`epics` and `architecture`. That's the one `design: ` entry whose documents
+name that file. When no design or more than one holds it, or the step is `brief` or `prd`, which every design can take,
 write nothing and end on the which-design question, as "Which design" says,
 unless the user just chose a design at it for this run, which stops the route
 asking again. With one design it's that design's folder, and with none the
 top-level folder:
 
 - **`architecture`:** the full architecture document, built from the brief,
-  the PRD and the spine. Look for `brief.md`, `prd.md` and `spine.md` with
-  Read or Glob.
+  the PRD and the spine. Look for `brief.md`, `prd.md` and `spine.md` in
+  the designs check's output.
   - No brief or no PRD there: the document has nothing to draw on. Write
     nothing, and say which is missing: `/seldon prd` builds the PRD from the
     brief, and a bare `/seldon` starts with the brief when there's no brief.
@@ -97,7 +98,7 @@ top-level folder:
 - **`spine`:** the spine step, built from `.planning/seldon/brief.md` and
   `.planning/seldon/prd.md`, plus the existing code on a project under
   Cadence, as "The spine step" says. Look for
-  `brief.md`, `prd.md` and `spine.md` with Read or Glob.
+  `brief.md`, `prd.md` and `spine.md` in the designs check's output.
   - No PRD there: the spine has nothing to build from. Write nothing, and say
     there's no PRD yet and that `/seldon prd` builds it, or that a bare
     `/seldon` starts with the brief when there's no brief either.
@@ -107,7 +108,7 @@ top-level folder:
     with Edit, as "The spine rerun" in "The spine draft" says.
 - **`epics`:** the epics step, built from `.planning/seldon/prd.md` and
   `.planning/seldon/spine.md` alone, as "The epics step" says. Look for
-  `spine.md` and `epics.md` with Read or Glob.
+  `spine.md` and `epics.md` in the designs check's output.
   - No spine there: the epics have nothing to build from. Write nothing, and
     say there's no spine yet and that `/seldon spine` builds it.
   - A spine, no epics: go to "The epics step". There's no resume line, since
@@ -115,22 +116,22 @@ top-level folder:
   - An `epics.md` there: this is the epics rerun. Update the epics that are
     there with Edit, as "The epics rerun" in "The epics draft" says.
 - **`prd`:** the PRD step, built from `.planning/seldon/brief.md` alone, as
-  "The PRD step" says. Look for `brief.md` and `prd.md` with Read or Glob.
+  "The PRD step" says. Look for `brief.md` and `prd.md` in the designs
+  check's output.
   - No brief there: the PRD has nothing to build from. Write nothing, and
     say there's no brief yet and that a bare `/seldon` starts one.
   - A brief and no PRD: go to "The PRD step".
   - A brief and a PRD: this is the PRD rerun. Update the PRD that's there
     with Edit, as "The PRD rerun" in "The PRD draft" says.
-- **`brief`:** look for `brief.md` with Read or Glob.
+- **`brief`:** look for `brief.md` in the designs check's output.
   - A brief there: this is the brief rerun, as "The brief rerun" in "The
     draft" says. Check these in order:
     - **After the documents question:** your last turn ended on the documents
-      question in "A dump when documents are there". Or the dump turn ended on
-      the name line alone, the user then took `/seldon brief`, and a
-      which-design exchange came between. The text from the dump turn is the
-      rerun's change. Update the brief with it in this
-      same turn, as "The brief rerun" says, without asking what should change:
-      the user already gave it once.
+      question in "A dump when documents are there", or it did, the user
+      replied `/seldon brief`, and a which-design exchange came in between. The
+      text that question was asked about is the rerun's change. Update the brief
+      with it in this same turn, as "The brief rerun" says, without asking what
+      should change: the user already gave it once.
     - **Otherwise, reopen it:** Read `brief.md`, name it, and ask in one
       plain-prose question what should change. Recommend no path, since the
       user chose one when the brief was first written. Write nothing in that
@@ -252,38 +253,52 @@ these in order:
   - For a bare `/seldon`, go to "Where a run starts" for that design, with
     this run's arguments counted empty.
   - For a step name, take that name's route for that design.
+  - For a change given at the documents question, the text that question was
+    asked about is the change. Update that design's brief with it in this same
+    turn, as "The brief rerun" in "The draft" says, without asking what should
+    change.
 
   A reply matching none, or more than one, writes nothing, names the designs
   by title again as "Which design" says, and ends on the which-design question
   again. Every design's folder sits in `.planning/seldon/`, so `seldon` or
   `.planning/seldon` alone names no one design and is asked again.
-- **Name given:** your last turn ended on the name line, or on the documents
-  question with the name line above it, and the reply is a folder name rather
-  than a choice to rerun the brief or go on.
-  - **Fits and isn't taken,** as "A new design's name" says: the working
-    folder is `.planning/seldon/<name>/`. The dump is the text from the turn
-    that first showed the name line. Go to "The design folder" with it, and
-    the walk goes on in that folder as any new run's does.
-  - **Doesn't fit, or is taken:** write nothing, say why in one sentence, and
-    show the name line again, on a line of its own. With one design the
-    documents question follows it, as in the dump's turn, on a line of its own
-    with nothing after it. With more than one design end on the name line
-    alone, with nothing after it.
 - **Documents question answered:** your last turn ended on the documents
-  question in "A dump when documents are there", and the user answered it.
-  - **Rerun the brief:** the user chose the rerun in their own words. The text
-    from the dump turn is the rerun's change, just as it is for a
-    `/seldon brief` typed as the reply, which the step-name test above has
-    already taken to the brief rerun. Update the brief with it in this same
+  question in "A dump when documents are there", and the user answered it. In
+  the routes below, the text is the text that question was asked about, never
+  the reply. A bare `/seldon`, with this run's arguments empty, isn't an
+  answer: it's a new run that goes on from the files, and the text isn't used.
+  Wherever a route ends on the documents question again, the question goes on
+  a line of its own, with nothing after it. Check these in order:
+  - **One of several designs:** with more than one design, the reply names
+    exactly one of them, alone or with words saying it's a change, and doesn't
+    say it's new work. It names one by its whole title, its folder name or its
+    number in the question, ignoring case, so `Toolshed repair log` never
+    names `Toolshed`. This comes before the folder name below because `2` or
+    `sowlist` would also fit as one. That design's folder is the working
+    folder and the text is the change. Update its brief with it in this same
     turn, as "The brief rerun" in "The draft" says, without asking what should
-    change.
-  - **Go on from the brief:** look for the files again, as "Where a run
-    starts" says, and follow its routes for a brief with this run's arguments
-    counted empty, exactly as a bare `/seldon` does: the stale check and its
-    three stale routes first, then the resume lines and the readiness
-    check. Going on runs a step over a document that's there only as the rerun
-    a stale link calls for. The text from the question's turn isn't input to
-    the PRD, the spine or the epics.
+    change, and touch no other design.
+  - **A folder name,** alone or with words saying it's new work:
+    - **Fits and isn't taken,** as "A new design's name" says: the working
+      folder is `.planning/seldon/<name>/` and the text is the dump, so never
+      ask for it again. Go to "The design folder" with it, and the walk goes
+      on in that folder as any new run's does.
+    - **Doesn't fit, or is taken:** write nothing, say why in one sentence,
+      and end on the documents question again.
+  - **New work, with no name given:** write nothing, and end on the documents
+    question again.
+  - **A change, in the user's own words:**
+    - **With one design,** the text is the change, just as it is for a
+      `/seldon brief` typed as the reply, which the step-name test above has
+      already taken to the brief rerun. Update that design's brief with it in
+      this same turn, as "The brief rerun" in "The draft" says, without asking
+      what should change.
+    - **With more than one,** the reply names none of them, or more than one.
+      Write nothing, name the designs and end on the which-design question,
+      as "Which design" says.
+  - **Anything else:** write nothing, and end on the documents question again.
+    The text stays the one already given, unless the reply is itself a new
+    description of work, which then takes its place.
 
 Anything else is a new run: start at "Where a run starts". The files in
 `.planning/seldon/` decide where a new run goes, even when this conversation
@@ -306,8 +321,39 @@ A design is one body of work's documents, in one folder. The top-level design
 is the one at the top of `.planning/seldon/`, and it stays there and works as
 it always has. A named design sits in `.planning/seldon/<name>/`, holding the
 same files in the same format. A folder holds a design when its `brief.md` is
-there. Find the designs with Glob for `.planning/seldon/brief.md` and
-`.planning/seldon/*/brief.md`, never Read.
+there.
+
+The designs check lists the designs, the documents each one holds and each
+brief's title. Every step that looks for a design document or takes a title
+uses its output, and never looks for a document with Read. Run exactly this
+from the project root, with the path unquoted:
+
+```
+node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --designs .planning/seldon
+```
+
+It changes nothing, and prints an entry for each folder, the designs first and
+the top-level design first among them:
+
+- **`design: "<folder>"`:** a design. The line under it, `title: "<title>"`,
+  gives its brief's `# ` title, or `title: none` when the brief has none. A
+  design with `title: none` is named by its folder.
+- **`no brief: "<folder>"`:** a folder that holds no brief, so it's no design,
+  but its name is taken.
+- **`documents: `:** the last line of either entry names every document that
+  folder holds, or `none`. A document it doesn't name isn't there, and a
+  folder with no entry holds none.
+- **`seldon check: no design`:** there's no design. `no brief: ` entries can
+  still follow it.
+
+The folder and the title are the text between the outer quotes, where `\"` is
+a plain quote mark. When the first line starts with none of `design: `,
+`no brief: ` and `seldon check: no design`, write and edit nothing, say that
+line word for word on a line of its own, and end your turn with no question.
+
+Once per turn is enough: every lookup in that turn uses the same output, the
+title included. A later turn that looks again runs it again, and so does the
+PRD's create guard, right before its Write.
 
 The working folder is the one folder a run reads its documents from and writes
 them to. With no design it's the top-level folder, so a project's first brief
@@ -319,7 +365,9 @@ check commands included, names that file in the working folder. With the
 top-level design every path reads exactly as written. With a named design it names that
 folder instead: the PRD resume line names `.planning/seldon/<name>/brief.md`,
 the PRD's create guard line names `.planning/seldon/<name>/prd.md`, and a
-check runs on `.planning/seldon/<name>`, unquoted.
+check runs on `.planning/seldon/<name>`, unquoted. The designs check is the
+one exception: its path stays `.planning/seldon` whatever the working folder
+is, because it lists every design.
 
 A step under way keeps the working folder its run settled, which the
 conversation shows. A run writes and edits only inside its working folder, and
@@ -329,12 +377,11 @@ Once the working folder holds a brief, every message of a run names the
 working design by its brief's `# ` title. Before there's a brief, every turn
 names the project the way the dump names it, every coaching question and every
 What it refuses question or re-ask included. A step that reads the brief anyway
-takes the title from that read. Any other route takes it with one Grep for
-`^# ` on the working folder's `brief.md`, never a Read, made after any line the
-route must say before its next tool call, such as a resume or stale line. A
-later turn of a step under way names it as the conversation already does, with
-no tool call. A line that must end a message, such as the `/clear` words or a
-handoff command, keeps its place, and the title goes earlier in the message.
+may take the title from that read. Any other route takes it from the designs
+check's output, never from a Read. A later turn of a step
+under way names it as the conversation already does, with no tool call. A line
+that must end a message, such as the `/clear` words or a handoff command, keeps
+its place, and the title goes earlier in the message.
 
 A project already under Cadence starts the same way. Whether it's under
 Cadence, and on which of Cadence's two paths, is a question for the path
@@ -347,9 +394,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --cadence .planning
 
 `cadence: agile` is Cadence's new path and `cadence: old` its old one, and
 either means the project is under Cadence. `cadence: none` means it isn't.
-Never Read, Grep or Glob for Cadence's files to decide it. On a non-zero exit,
-write and edit nothing, say its line word for word on a line of its own, and
-end your turn with no question. Files in `.planning/` outside
+Never Read, Grep or Glob for Cadence's files to decide it. On any line other
+than those three, write and edit nothing, say that line word for word on a
+line of its own, and end your turn with no question. Files in `.planning/` outside
 `.planning/seldon/`, Cadence's included, don't change where a run starts. With
 no brief a run goes to "The dump", just as on a new project, and writes only
 inside `.planning/seldon/`. The brief step reads none of those files, and the
@@ -367,9 +414,8 @@ user just chose a design at it for this run: then "Design chosen" has already
 settled the working folder, so use that folder and don't ask again. Then look
 for `.planning/seldon/brief.md`,
 `.planning/seldon/prd.md`, `.planning/seldon/spine.md` and
-`.planning/seldon/epics.md` in the project with Glob, never Read. No match
-means that file isn't there. A brief on disk counts as confirmed, so
-there's no record of a confirmation to look for. This run's arguments count as
+`.planning/seldon/epics.md` in the designs check's output, never with Read. A
+brief on disk counts as confirmed, so there's no record of a confirmation to look for. This run's arguments count as
 empty when they hold nothing but blanks. Then:
 
 - **No brief:** go on to "The dump".
@@ -388,9 +434,8 @@ empty when they hold nothing but blanks. Then:
   A stale line says in your own words that you're updating that document
   because the file it's built from, named by its path, has changed since it
   was built from it, and that the command it names revises that file instead.
-  Say it on a line of its own, as the first text of your reply, before your
-  next tool call and before you read any document. Never Edit that document
-  until its line is in your reply. The stamp the rerun records comes from this
+  Say it before you read, write or edit any of the design's documents. Never
+  Edit that document until its line is in your reply. The stamp the rerun records comes from this
   same output. With nothing stale, the routes below run.
 - **A brief, no PRD and empty arguments:** this is a resume. Say the PRD
   resume line: you're building the PRD from `.planning/seldon/brief.md`, the
@@ -409,9 +454,7 @@ empty when they hold nothing but blanks. Then:
   resume until that line is in your reply. Then go to "The epics step".
 
   Say each of these three resume lines in your own words, with its path and
-  its command, on a
-  line of its own, as the first text of your reply, before your next tool call
-  and before you read, draft or write anything.
+  its command, before you read, write or edit any of the design's documents.
 - **All four documents, nothing stale, and empty arguments:** write
   nothing, and go to "The readiness check".
 
@@ -423,36 +466,41 @@ empty when they hold nothing but blanks. Then:
 The user's words are never set aside without asking. When a brief is already
 there and this run's arguments aren't empty, write nothing in this turn. Don't
 read a design folder and don't judge a path on that text. Use no
-AskUserQuestion and no menu. The text may be new work, so offer it a design of
-its own with exactly these words, on a line of their own. This is the name
-line:
+AskUserQuestion and no menu. The text may be new work or a change to a design
+that's there, and only the user can say which, so ask.
+
+Your whole message is the documents question, on one line, with nothing before
+or after it. It has two forms. With one design it's exactly these words:
 
 ```
-To design this as a new body of work in its own folder under .planning/seldon/, reply with a short name for that folder, in lowercase letters, digits and hyphens.
+There's already a design here: <title>. Is this new work, or a change to that design? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens.
 ```
 
-With one design, end your message after the name line with exactly these
-words, on a line of their own, with nothing after them. This is the documents
-question:
+`<title>` is the brief's title from the designs check's output, with no bold
+or quotes around it, or the design's folder when the check prints
+`title: none`.
+
+With more than one design it's exactly these words:
 
 ```
-Do you want to rerun the brief with this text, using /seldon brief, or go on from the brief that's already there?
+There are already designs here: <designs>. Is this new work, or a change to one of those designs? If it's new, reply with a short folder name for it, in lowercase letters, digits and hyphens. If it's a change, say which design.
 ```
 
-With more than one design the documents question can't say which brief. Put
-one sentence before the name line saying that `/seldon brief` reruns one
-design's brief and a bare `/seldon` goes on with one, and let the name line
-alone end your message, on a line of its own, with nothing after it.
+`<designs>` names each design the way "Which design" does: by title, numbered
+from 1 in the designs check's order inside the sentence, with its folder
+beside it, and never as a list or menu.
 
-Either way, that last line ends your turn.
+Either way, the question ends your turn.
 
 ### A new design's name
 
 A name fits when it's one or more lowercase letters, digits and hyphens, and
-nothing else. It's taken when Glob finds anything in
-`.planning/seldon/<name>/`. A reply that's one of the five names in "Where the
-conversation stands" never reaches here, since that section reads it as the
-step. Never make up a name from the dump: only the user names a design.
+nothing else. It's taken when a `design: ` or `no brief: ` line in the designs
+check's output names `.planning/seldon/<name>`. A reply that's one of the five
+names in "Where the conversation stands" never reaches here, since that section reads it as the
+step. A reply that only answers the question, such as `new`, `change`, `yes`
+or `no`, is never a name, though each would fit. Never make up a name from the
+dump: only the user names a design.
 
 ### Which design
 
@@ -468,8 +516,8 @@ the which-design question:
 Which design do you want to work on?
 ```
 
-Take the titles with one Grep, in content mode, for `^# ` in
-`.planning/seldon/` with the glob `**/brief.md`, never a Read.
+Take the titles and the folders from the designs check's output, never from a
+Read, and number the designs in its order.
 
 ### Stamps and stale links
 
@@ -487,9 +535,8 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --stale .planning/seldon
 ```
 
 It prints one line per stale link, in chain order, such as
-`stale: spine.md was built from an earlier prd.md`, and exits 1, or
-`seldon check: no stale link` and exits 0. A stale link isn't a problem to fix
-in the file. Then it prints, for each of the three whose parent is there,
+`stale: spine.md was built from an earlier prd.md`, or, with no stale link,
+`seldon check: no stale link`. A stale link isn't a problem to fix in the file. Then it prints, for each of the three whose parent is there,
 the stamp it records if written now, such as
 `stamp for prd.md: Built from: brief.md sha256:c5fe3e61100c2e40`.
 
@@ -503,11 +550,53 @@ the stamp it records if written now, such as
   check. A route that writes one of these files and hasn't run it in this turn
   runs it right before its first Write or Edit. There it uses the output only
   for its stamp line and says nothing about any `stale:` line. Only a bare
-  `/seldon`, or going on from the brief, routes on those lines, as "Where a
-  run starts" says. A named step never does.
+  `/seldon` routes on those lines, as "Where a run starts" says. A named step
+  never does.
 - **Whose stamp:** a step records only its own file's stamp. The brief and
   `architecture.md` carry none, and a brief rerun still never writes or edits
   `prd.md`.
+
+### Listing files
+
+The files check lists the files in a folder and in every folder below it. A
+step that needs to see which files are there uses it, and reads the ones it
+needs with Read. Run exactly this from the project root:
+
+```
+node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --files .
+```
+
+To list another folder, put its path in place of the `.`:
+
+- A leading `~` is first written out as the full home path, because the shell
+  doesn't expand it inside quotes.
+- A path of only letters, digits and `.`, `_`, `-` and `/` goes in unquoted.
+  Any other goes in single quotes, so a folder's name never becomes part of
+  the command.
+- When you can't tell what the home path is, or the path holds a single quote,
+  don't run the check on that folder. Name the folder, say in one sentence
+  that it couldn't be listed, never that nothing was there, and go on with the
+  rest.
+
+It changes nothing and opens no file. It prints:
+
+- **`file: "<path>"`:** a file, with its path from where the check ran.
+- **`folder: "<path>" (<n> files)`:** there are too many files for one list,
+  so this gives a folder and how many files are in it and below it. Run the
+  check again on each folder the step needs.
+- **`seldon check: no files`:** there's nothing to list, or the folder isn't
+  there.
+- **`"<path>": cannot read (<code>)`:** after the list, a folder that couldn't
+  be listed. Go on with the rest, and don't claim anything about what that
+  folder holds.
+
+A path is the text between the outer quotes, where `\"` is a plain quote mark
+and `\\` a plain backslash. Secret files are left out by their names alone, so
+one with an unusual name can still show up in the list.
+
+When the first line starts with none of `file: `, `folder: ` and
+`seldon check: no files`, write and edit nothing, say that line word for word
+on a line of its own, and end your turn with no question.
 
 ## 3. The dump
 
@@ -523,11 +612,22 @@ That question ends your turn.
 
 ## 4. The design folder
 
-With the dump, read `docs/design/` when it exists, plus any folder the dump
-points to, using only Read, Glob and Grep. What you find there is input to the
-judgment and the brief, just like the dump. Look nowhere else. Words you take
-from it go into the brief word for word, each quote followed by a line naming
-the file it came from, as "The draft" says.
+With the dump, run the files check on `docs/design`, and on any other folder
+the dump points to, as "Listing files" says, and read what it lists with Read.
+A single file the dump points to is just read. What you find there is input to
+the judgment and the brief, just like the dump. Look nowhere else. Words you
+take from it go into the brief word for word, each quote followed by a line
+naming the file it came from, as "The draft" says.
+
+- **`seldon check: no files`:** for `docs/design`, there's no design folder, so
+  go on with the dump alone and don't mention it. For a folder the dump points
+  to, `docs/design` included, say in one sentence that nothing was found there.
+- **A folder "Listing files" keeps the check from running on:** say what that
+  part tells you to, and go on with the dump.
+- **Searching:** when the session has Grep, you may search with it, but only in
+  files the list names, so a search never opens a secret file the list left
+  out. When the session has no Grep, read the listed files that bear on what a
+  brief needs. Run no other shell command for this.
 
 That folder is read-only input. Never write, edit, move or tidy anything in
 it, and create nothing in it.
@@ -744,8 +844,15 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --brief .planning/seldon
 That's the plugin's own installed check, never a `lib/check.mjs` in the
 user's project, which has none.
 
-If it exits 1, fix each problem it names in `brief.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: brief.md conforms`, word for word, fix each
+problem it names in `brief.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
+
+The line the check prints alone decides every check this skill runs: the brief,
+PRD, spine and epics checks, and the stale, IDs, path, designs and files
+checks, whose steps name the lines that answer them. An exit code the run
+reports, a failing one included, changes nothing once the pass line is printed:
+don't run the check again over it, and don't stop on it.
 
 Then end the step. Every step ends the same way, in your final message:
 
@@ -804,8 +911,8 @@ PRD for, tagged `[ASSUMPTION]`. Never ask a question about the size or the
 stakes.
 
 **The project's IDs.** On a project under Cadence, a new requirement ID goes
-past the IDs the project's Cadence requirements already use, so the design
-goes into Cadence without a clash. Whether the project is under Cadence is the
+past the IDs already used in Cadence's requirements files and epic records,
+so the design goes into Cadence without a clash. Whether the project is under Cadence is the
 path check's answer, as "Where a run starts" says, asked in the turn that gives
 a requirement a new ID. Without it, number as before: a first
 draft starts each prefix at 01, and a later new ID goes past the design's own.
@@ -824,10 +931,11 @@ project's folder, not a design's.
   "Names changes" at the PRD's confirm question, and "Conflict question
   answered". Only this turn's output counts, as "Which output" in "Stamps and
   stale links" says for a stamp.
-- **What it holds:** one line per prefix the file uses, such as
-  `highest for CAT: 4`. Copy each number exactly. Never work one out yourself,
-  and never Read, Grep or Glob inside Cadence's requirements files. Only the
-  numbers enter the PRD. On `seldon check: no project IDs`, or for a prefix
+- **What it holds:** one line per prefix used in those files and records, such
+  as `highest for CAT: 4`. Copy each number exactly. Never work one out
+  yourself, and never Read, Grep or Glob inside Cadence's requirements files or
+  its epic records, which also hold an earlier design's outcomes and decisions.
+  Only the numbers enter the PRD. On `seldon check: no project IDs`, or for a prefix
   the output doesn't name, number as you would without Cadence.
 - **The rule:** a new ID takes the number after the higher of two: the
   project's highest for its prefix, and the design's own highest for it in
@@ -835,8 +943,9 @@ project's folder, not a design's.
   digits, so the ID after `AUTH-7` is `AUTH-08`. Never renumber an ID already
   in `prd.md`, even one the project now uses: Cadence refuses that clash when
   the design is handed to it.
-- **A non-zero exit:** write and edit nothing, and record no stamp. Say its
-  line word for word, on a line of its own. Then say that you can't number
+- **Neither a `highest for` line nor `seldon check: no project IDs`:** write
+  and edit nothing, and record no stamp. Say the line it printed word for
+  word, on a line of its own. Then say that you can't number
   the design's requirements without reading Cadence's requirements, so
   you've written nothing, and end your turn with no question.
 
@@ -844,9 +953,9 @@ project's folder, not a design's.
 
 Write `.planning/seldon/prd.md` with the Write tool, and use Write only to
 create a `prd.md` that isn't there yet. Right before that Write, whatever route
-brought you here, look for `.planning/seldon/prd.md` with Read or Glob. If it's
-there, write nothing. End your message with the PRD's create guard line, on a
-line of its own, with nothing after it. It says in your own words that
+brought you here, run the designs check, again if this turn already ran it,
+and look for `.planning/seldon/prd.md` in its output. If it's there, write
+nothing. End your message with the PRD's create guard line, on a line of its own, with nothing after it. It says in your own words that
 `.planning/seldon/prd.md` is already there, that you've written nothing, and
 that `/seldon prd` revises the PRD.
 
@@ -909,7 +1018,7 @@ before anything is written. It runs where a change to a `prd.md` that's there
 is worked out: the PRD rerun, however it's reached, and "Names changes" at the
 PRD's confirm question.
 It runs once the change is worked out and before the first Edit, and only when
-`spine.md` is there: look for it with Read or Glob. The spine is read only to
+`spine.md` is there: look for it in the designs check's output. The spine is read only to
 name conflicts, and nothing from it enters the PRD.
 
 - **What conflicts:** a spine decision conflicts when its text or one of its
@@ -1033,8 +1142,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --prd .planning/seldon
 That's the plugin's own installed check, never a `lib/check.mjs` in the
 user's project, which has none.
 
-If it exits 1, fix each problem it names in `prd.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: prd.md conforms`, word for word, fix each
+problem it names in `prd.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
 
 Then end the step the way "The check" says: name the file you wrote, repeat
 the check's result line word for word on a line of its own, and end your turn
@@ -1046,29 +1156,37 @@ changes.
 The spine is built from `.planning/seldon/brief.md` and
 `.planning/seldon/prd.md`, plus the existing code on a project under Cadence.
 Ask whether it's under Cadence here, with the path check as "Where a run
-starts" says, never Read. Under Cadence, also read the files
-outside `.planning/`, with Read, Glob and Grep only, never a shell command,
-enough to find the conventions "What the spine holds" asks for. Otherwise read
-those two files and nothing more. Either way, never read `docs/design/` or any
-other design folder, anything in `.planning/` but this design's brief, PRD and
-spine, the dump, or the earlier conversation, whatever it holds. In the code,
-Grep only named source files, or a glob of the code's own language extensions,
-such as `**/*.mjs` or `**/*.go`: never a folder-wide Grep, never a data or
-config format such as JSON, YAML, TOML or INI, and never a dotfile. Read a
-config or data file only with Read, by name, after Glob shows that name. Never
-read inside a key, credential, secret or token file with any tool or command:
-skip it by name, even where Glob lists it, such as `.env*`, `*.pem`, `*.key`,
+starts" says, never Read. Under Cadence, also read the files outside
+`.planning/`, enough to find the conventions "What the spine holds" asks for.
+List the project with the files check, as "Listing files" says, and read the
+files you need with Read. That check is the only shell command you run for
+this: a shell listing such as `ls`, `find` or `git ls-files` is never run, and
+neither is a shell search or file reader such as `grep`, `rg` or `cat`. When
+the session has no Grep, pick files from the list by name and Read those: the
+ones that start the program, the ones the parts this work builds would touch,
+and the config files that name the stack or host. Grep being missing is no
+reason to ask the user or to skip the code. When the project isn't under
+Cadence, read the brief and the PRD and nothing more. Either way, never read
+`docs/design/` or any other design folder, anything in `.planning/` but this
+design's brief, PRD and spine, the dump, or the earlier conversation, whatever
+it holds. When the session has Grep, search the code with it too, but only in
+named source files or a pattern of the code's own language extensions, such as
+`**/*.mjs` or `**/*.go`: never folder-wide, never in a data or config format
+such as JSON, YAML, TOML or INI, and never in a dotfile. Read a config or data
+file only with Read, by name, after the files check lists it. Never read inside
+a key, credential, secret or token file with any tool or command: skip it by
+name, even where the files check lists it, such as `.env*`, `*.pem`, `*.key`,
 `credentials.json`, `.npmrc` and `id_rsa`. Never quote a line elsewhere that
 holds a password, token, key, or a connection string with credentials. A fact
-from a design folder
-reaches the spine only through a quote the brief already carries. A stack or
-hosting word the user said reaches it only through the brief's `> ` quotes,
-since the PRD leaves those words out. On a project under Cadence the code can
-settle a stack or hosting choice too, as "Stack and hosting" below says. From
-the conversation it takes only the user's words at the confirm question "The
-spine check" ends on, and, on a fix from the readiness question, the finding
-lines that name the spine. The one other `.planning/` file a spine
-step reads is the `spine.md` a rerun updates, as "The spine rerun" says.
+from a design folder reaches the spine only through a quote the brief already
+carries. A stack or hosting word the user said reaches it only through the
+brief's `> ` quotes, since the PRD leaves those words out. On a project under
+Cadence the code can settle a stack or hosting choice too, as "Stack and
+hosting" below says. From the conversation it takes only the user's words at
+the confirm question "The spine check" ends on, and, on a fix from the
+readiness question, the finding lines that name the spine. The one other
+`.planning/` file a spine step reads is the `spine.md` a rerun updates, as "The
+spine rerun" says.
 
 The brief and the PRD on disk are the confirmed ones, even where they differ
 from something said earlier in this conversation, as "The PRD step" says of
@@ -1262,8 +1380,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --spine .planning/seldon
 That's the plugin's own installed check, never a `lib/check.mjs` in the
 user's project, which has none.
 
-If it exits 1, fix each problem it names in `spine.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: spine.md conforms`, word for word, fix each
+problem it names in `spine.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
 
 Then end the step the way "The check" says: name the file you wrote, repeat
 the check's result line word for word on a line of its own, and end your turn
@@ -1291,8 +1410,8 @@ more for it: never the brief, never `docs/design/` or any other design folder,
 never the dump, and never the earlier conversation, whatever it holds, except
 the finding lines that name the epics on a fix from the readiness question.
 The one other file an epics step reads is the `epics.md` a rerun updates, as "The
-epics rerun" says. Its one read of the brief is the title Grep "Designs and the
-working folder" names.
+epics rerun" says. The brief's title comes from the designs check's output, as
+"Designs and the working folder" says, never from a Read.
 
 The PRD and the spine on disk are the confirmed ones, even where they differ
 from something said earlier in this conversation, as "The PRD step" says of
@@ -1422,8 +1541,8 @@ Done when. The tag never goes in an ID field or on a heading.
   earlier epic it builds on, or `None`.
 - A first draft numbers epics from E-01 upward in file order.
 
-**Citations.** `/cad-context` locks each epic's spine decisions for the phase
-built from it, so:
+**Citations.** Cadence plans and builds an epic with the spine decisions that
+epic cites and no others, so:
 
 - Every S- ID in the spine is cited by at least one epic.
 - Every epic cites every `design approach`, `stack` and `hosting` decision.
@@ -1470,8 +1589,9 @@ node ${CLAUDE_PLUGIN_ROOT}/lib/check.mjs --epics .planning/seldon
 That's the plugin's own installed check, as "The check" says. The epics step
 runs this one, never the full check.
 
-If it exits 1, fix each problem it names in `epics.md` with Edit, inside
-`.planning/seldon/`, and run it again until it passes.
+If the output isn't `seldon check: epics.md conforms`, word for word, fix each
+problem it names in `epics.md` with Edit, inside `.planning/seldon/`, and run it
+again until it prints that line.
 
 Then end the step the way "The check" says: name the file you wrote and repeat
 the check's result line word for word on a line of its own. End your turn on
@@ -1503,16 +1623,17 @@ in the spine, and draw on those three files only. It carries no stamp line.
 
 **No decision of its own.** Every decision in the document is the spine's,
 cited by its S- ID. Add no decision, give nothing an ID of its own, and cite
-no S- ID that isn't a decision in `spine.md`. `/cad-context` locks only S-
-IDs, so a decision made here would be a second, unlocked source a planner
-could follow against the spine. Where expanding on a decision seems to need a
-new one, leave it out: a new decision goes in the spine, through
+no S- ID that isn't a decision in `spine.md`. Cadence takes its decisions
+from the spine and never reads `architecture.md`, so a decision made only
+here never reaches its plans or builds. Where expanding on a decision seems
+to need a new one, leave it out: a new decision goes in the spine, through
 `/seldon spine`.
 
 **What it leaves alone.** Never write or edit `spine.md`, `brief.md` or
 `prd.md` here, even where the expansion shows one of them out of date.
 
-**No check.** No check runs on it, so this route runs no command.
+**No check.** No check runs on the document. The one command this route runs
+is the designs check, to find the files.
 
 **A second request.** When `architecture.md` is already there, Read it, then
 replace it whole with Write, from the brief, the PRD and the spine as they
@@ -1541,7 +1662,7 @@ folder's `prd.md`, `spine.md` and `epics.md`, one per line, and nothing else:
 ```
 
 **One message.** Every tool call this route makes comes before the first line
-of its report: the stale check, the title Grep on `brief.md`, the agent start
+of its report: the designs check, the stale check, the agent start
 and, when the handoff follows,
 the handoff's path check. Once the agent's reply is in hand, run that check
 before you write any line of the report. Then the report,
@@ -1605,31 +1726,24 @@ top-level design's names its documents at the top of `.planning/seldon/`,
 never the folder itself, since every named design sits inside it. It's a
 statement with no question mark, and Seldon itself deletes and moves nothing.
 
-Say the lead-in on a line of its own, then each command on a line of its own:
+Say the lead-in on a line of its own, then the command on a line of its own:
 
 ```
 To hand this design to Cadence, run:
 ```
 
-- **`cadence: none`:** both of Cadence's ways in, the new path's first. Its
-  command, then the old path's line, then the old path's command as the last
-  line of the turn:
+The command is the same whatever the path check answers, and it's the only
+Cadence command the handoff names:
+
+- **`cadence: none`:** the command as the last line of the turn, with nothing
+  after it:
 
   ```
   /cad-agile --brief .planning/seldon
   ```
 
-  ```
-  Or, to start it on Cadence's old path instead:
-  ```
-
-  ```
-  /cad-new-project --brief .planning/seldon
-  ```
-
-- **`cadence: agile`:** the new path's command, then the already-built
-  sentence on a line of its own as the last thing in the turn, for a named
-  design too:
+- **`cadence: agile`:** the command, then the already-built sentence on a line
+  of its own as the last thing in the turn, for a named design too:
 
   ```
   /cad-agile --brief .planning/seldon
@@ -1639,19 +1753,18 @@ To hand this design to Cadence, run:
   If Cadence has already built this design, there's nothing to hand off.
   ```
 
-- **`cadence: old`:** the old path's command, then the same already-built
-  sentence on a line of its own as the last thing in the turn, for a named
-  design too:
+- **`cadence: old`:** the command, then the same already-built sentence on a
+  line of its own as the last thing in the turn, for a named design too:
 
   ```
-  /cad-phase add --brief .planning/seldon
+  /cad-agile --brief .planning/seldon
   ```
 
   ```
   If Cadence has already built this design, there's nothing to hand off.
   ```
 
-With a named design every command names `.planning/seldon/<name>`, unquoted and
+With a named design the command names `.planning/seldon/<name>`, unquoted and
 with no trailing slash, as "Designs and the working folder" says.
 
 The handoff writes and edits nothing and leaves no record, so a later bare

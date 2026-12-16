@@ -89,7 +89,7 @@ test('the eval command, a model key and any secret but GITHUB_TOKEN are each fla
   }
   const clean = [
     '      - run: claude plugin validate --strict .\n',
-    '# No eval runs here and no step sees a model key; evals run locally under /cad-verify.\n',
+    '# No eval runs here and no step sees a model key; evals run locally, by hand.\n',
     '        env:\n          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n',
   ];
   for (const text of clean) assert.deepEqual(workflowProblems(text), [], JSON.stringify(text));

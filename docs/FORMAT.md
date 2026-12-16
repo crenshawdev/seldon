@@ -197,7 +197,7 @@ Each epic carries six fields, each once and in this order. A field starts on a l
 
 - An item is a line in the field's value that starts with `- ` at column 0. An indented line continues the bullet above it and isn't an item.
 - Text on the label line is no item, so done-when never sits on its label line: one line can't hold the 2 items it needs.
-- It holds 2 to 5 items, the same 2 to 5 success criteria Cadence's `/cad-new-project` gives a phase.
+- It holds 2 to 5 items. The limit is Seldon's own, and Cadence carries the items over word for word.
 - Every epic is shippable on its own, so one item is the integrated item, in exactly these words:
 
 ```
@@ -229,8 +229,8 @@ The epics are the last link in the chain, so every ID in them leads somewhere, a
 - Every requirement an epic names is declared in `prd.md`, on a requirement bullet. An ID on the PRD's `Retired:` line is no requirement.
 - Every requirement `prd.md` declares, non-functional ones included, is on exactly one epic.
 - Every spine decision an epic cites is a decision in `spine.md`.
-- Every decision in `spine.md` is cited by at least one epic. Cadence's `/cad-context` locks an epic's cited decisions for the phase built from it, so a decision no epic cites is locked nowhere.
-- Every epic cites every `design approach`, `stack` and `hosting` decision, so every phase gets those locked.
+- Every decision in `spine.md` is cited by at least one epic. Cadence plans and builds an epic with the decisions that epic cites and no others, so a decision no epic cites reaches no plan or build.
+- Every epic cites every `design approach`, `stack` and `hosting` decision, so those reach every plan and build.
 
 The check holds all five, in the full check and in `--epics`. Each line names the epic, or the ID that was left out:
 
@@ -518,12 +518,13 @@ node lib/check.mjs --ids <dir>
 
 This is for the PRD step on a project under Cadence, with `<dir>` the project's `.planning/`: it says how high each requirement ID prefix already goes there, so a new ID can go past it (see "Requirement IDs").
 
-- It reads Cadence's requirements files and writes nothing. On Cadence's new path, where `--cadence` prints `cadence: agile`, those are the open release's `<dir>/agile/REQUIREMENTS.md` and the `REQUIREMENTS.md` in each folder under `<dir>/agile/releases/`, where a close moves a release's file, so a design made between releases still goes past them. Their deferred rows and lists of earlier releases' highest IDs count like any other. Otherwise it reads `<dir>/REQUIREMENTS.md` alone. The other path's file is never read, even when it's there.
-- It counts every token in Cadence's admission shape anywhere in the file, in a table cell, a bullet, parentheses or prose: a prefix of 2 to 8 uppercase letters or digits with at least one letter, a dash, and one or more digits. A token is matched whole, so a longer run is never read as a shorter prefix. A date's `2026-03` has no letter and `S-05` has a one-letter prefix, so neither counts.
+- It reads Cadence's requirements files and, on Cadence's new path, its epic records, and writes nothing. On that path, where `--cadence` prints `cadence: agile`, the requirements files are the open release's `<dir>/agile/REQUIREMENTS.md` and the `REQUIREMENTS.md` in each folder under `<dir>/agile/releases/`, where a close moves a release's file, so a design made between releases still goes past them. Their deferred rows and lists of earlier releases' highest IDs count like any other. It also reads each epic record there, `<dir>/agile/epics/*/epic.json`, because a project started fresh on that path has no requirements file and its first design's IDs sit only in its epics. Otherwise it reads `<dir>/REQUIREMENTS.md` alone. The other path's files are never read, even when they're there.
+- In a requirements file it counts every token in Cadence's admission shape anywhere, in a table cell, a bullet, parentheses or prose: a prefix of 2 to 8 uppercase letters or digits with at least one letter, a dash, and one or more digits. A token is matched whole, so a longer run is never read as a shorter prefix. A date's `2026-03` has no letter and `S-05` has a one-letter prefix, so neither counts.
+- In an epic record only the `requirements` list counts. The record's other text doesn't, since an outcome can say `SHA-256`. A record with no such list holds no ID.
 - Numbers compare as integers, so `GH-12` is higher than `GH-9`.
-- It prints one line per prefix, `highest for <PREFIX>: <n>`, sorted by prefix in code-unit order, and exits 0. Nothing else from the file is printed.
-- With no such file, or no ID in it, it prints one line, `seldon check: no project IDs`, and exits 0.
-- When the file is there but can't be read, it prints `<file>: cannot read (<code>)`, such as `REQUIREMENTS.md: cannot read (EISDIR)` for a folder by that name, and exits 1. It does the same when it can't tell which path the project is on, as `--cadence` would say. Unlike "Stale links", it doesn't read that as absent: an ID is never renumbered, so a design numbered without the file couldn't be put right.
+- It prints one line per prefix, `highest for <PREFIX>: <n>`, sorted by prefix in code-unit order, and exits 0. Nothing else from a file is printed.
+- With none of those files, or no ID in any of them, it prints one line, `seldon check: no project IDs`, and exits 0.
+- When one of those files is there but can't be read, it prints `<file>: cannot read (<code>)`, such as `REQUIREMENTS.md: cannot read (EISDIR)` for a folder by that name, and exits 1 with no `highest for` line. An epic record that isn't valid JSON can't be read either: `agile/epics/E-01/epic.json: cannot read (not JSON)`. A `releases` or `epics` folder that can't be listed gets the same line, naming the folder. It does the same when it can't tell which path the project is on, as `--cadence` would say. Unlike "Stale links", it doesn't read that as absent: an ID is never renumbered, so a design numbered without one of them couldn't be put right.
 - It exits 2 when the directory argument is missing or isn't a directory.
 
 It's no format check, and `--prd` doesn't hold a PRD to the numbering rule: an ID already in `prd.md` is never renumbered, so a design numbered before the project gained that ID could never pass. A `REQUIREMENTS.md` that goes up to `CAT-4`, `LOAN-07` and `NFR-04` prints:
@@ -542,12 +543,75 @@ node lib/check.mjs --cadence <dir>
 
 This is for a step that asks whether the project is under Cadence, with `<dir>` the project's `.planning/`: it says which of Cadence's two paths the project is on.
 
-- It prints `cadence: agile` when `<dir>/agile/project.md` is a file, the new path's project file, whether or not `<dir>/PROJECT.md` is there too.
+- It looks first at Cadence's own marker, `<dir>/records/state.json`, which is `.planning/records/state.json` in a project. That marker is how a project on the agile path, the new one, is recognized: when the file is JSON whose `path` is `"agile"`, it prints `cadence: agile`, whether or not `<dir>/agile/project.md` or `<dir>/PROJECT.md` is there.
+- When the marker isn't there or doesn't name the agile path, it still prints `cadence: agile` when `<dir>/agile/project.md` is a file, the new path's project file, whether or not `<dir>/PROJECT.md` is there too.
 - Otherwise it prints `cadence: old` when `<dir>/PROJECT.md` is a file, the old path's.
 - Otherwise it prints `cadence: none`.
-- Each of those exits 0. It reads no file's contents and writes nothing.
-- When it can't look for one of those files, for a reason other than the file or its folder not being there, it prints `<file>: cannot read (<code>)`, such as `agile/project.md: cannot read (EACCES)`, and exits 1.
+- Each of those exits 0. It reads the contents of `records/state.json` and of no other file, and writes nothing.
+- When it can't look for one of those files, for a reason other than the file or its folder not being there, it prints `<file>: cannot read (<code>)`, such as `agile/project.md: cannot read (EACCES)`, and exits 1. A `records/state.json` that is there but can't be read gets the same line and exit 1, whatever else the folder holds, and so does one that isn't valid JSON: `records/state.json: cannot read (not JSON)`.
 - It exits 2 when the directory argument is missing or isn't a directory.
+
+### The designs
+
+```
+node lib/check.mjs --designs <dir>
+```
+
+This is for a step that looks for a design document or needs a design's title, with `<dir>` the project's `.planning/seldon/`, never one named design's folder: it says which designs there are, which documents each one holds and what each brief is titled.
+
+- It looks at `<dir>` itself, then at each folder directly inside it, and no deeper. It opens only the briefs, and writes nothing.
+- A folder holding a file named `brief.md` is a design. It prints three lines for each: `design: "<folder>"`, then `  title: "<title>"`, then `  documents: ` and the documents there, separated by commas. The folder is `<dir>` as given, joined with the folder's name.
+- The title is the text after `# ` on the brief's first line that starts with `# `. With no such line it prints `  title: none`, with no quotes.
+- The documents are whichever of `brief.md`, `prd.md`, `spine.md`, `epics.md` and `architecture.md` are files there, in that order. It lists `architecture.md` when it's there, though this contract gives that file no shape. Any other file is left out.
+- After the designs it prints two lines for each folder with no brief: `no brief: "<folder>"`, then its `  documents: ` line, which is `  documents: none` when it holds none of the five. A folder inside `<dir>` is listed when it holds anything at all, because its name is taken, and an empty one is left out. `<dir>` itself is listed only when it holds one of the five.
+- In both groups `<dir>` comes first, then the folders inside it, sorted by name in code-unit order.
+- With no design its first line is `seldon check: no design`, and any folders with no brief follow it. A `<dir>` that doesn't exist gets that same line, because a new project has no `.planning/seldon/` yet. Only `--files` accepts a missing folder too.
+- Each of those exits 0. The folder and the title are quoted as JSON strings, so a quote mark, a control character or a line break in one stays escaped on its line. Nothing else from a file is printed.
+- When a folder can't be listed, or a document can't be looked up or a brief can't be read, for a reason other than not being there, it prints only `"<path>": cannot read (<code>)`, such as `".planning/seldon/ledger/brief.md": cannot read (EACCES)`, and exits 1. No entry is printed beside it, since a partial list would make a design look absent.
+- It exits 2 when the directory argument is missing, or is there and isn't a directory.
+
+It's no format check: a design whose documents break every rule above is listed like any other. A `.planning/seldon/` with Tally's brief and PRD at the top, a named design in `reminders/` that holds only its brief, and a `notes/` folder holding one text file prints:
+
+```
+design: ".planning/seldon"
+  title: "Tally"
+  documents: brief.md, prd.md
+design: ".planning/seldon/reminders"
+  title: "Tally reminders"
+  documents: brief.md
+no brief: ".planning/seldon/notes"
+  documents: none
+```
+
+### The project's files
+
+```
+node lib/check.mjs --files <dir>
+```
+
+This is for a step that needs to see which files a folder holds, such as the project's code or a design folder, without a listing tool of its own: it lists `<dir>` and every folder below it, and leaves out secret files by name.
+
+- It prints one line for each file, `file: "<path>"`, sorted by path in code-unit order. The path is `<dir>` as given, joined with the file's place in it, so `--files .` gives `src/tools.mjs`.
+- It never lists or enters `.git`, `.planning`, `node_modules` or `.venv`, at any depth, whether it's a file or a folder.
+- It leaves out these secret names the same way: `.env*`, `*.env`, `.npmrc`, `.netrc`, `.pypirc`, `.pgpass`, `.htpasswd`, `.git-credentials`, `id_rsa*`, `id_dsa*`, `id_ecdsa*`, `id_ed25519*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.ppk`, `*.kdbx`, `*.tfstate*`, `*.tfvars`, `.ssh`, `.aws` and `.gnupg`.
+- It also leaves out a file when its name, or any folder name in its printed path, contains `secret`, `credential`, `password` or `token`, and its extension is `.json`, `.yaml`, `.yml`, `.toml`, `.ini`, `.xml`, `.txt`, `.csv`, `.conf`, `.cfg` or `.properties`, or it has none. A source file with such a name, like `token.mjs`, is listed. The folder names in `<dir>` as given count, so a folder listed on its own, as in `--files secrets`, leaves out the same files `--files .` does. A folder above the project doesn't count, because it isn't in the path.
+- `<dir>` itself is always entered, whatever its name. Names compare without regard to case.
+- Only names decide, so a secret in a file with an ordinary name is still listed. The output doesn't say what was left out.
+- A symlink inside `<dir>` is neither listed nor followed. `<dir>` itself may be one.
+- When the `file: ` lines of the whole list, line breaks included, would pass 9,000 characters, it prints one level instead: a `file: ` line for each file directly in `<dir>`, then `folder: "<path>" (<n> files)` for each folder directly in it, both sorted by name in code-unit order. One file reads `(1 file)`. The count is every file the whole list would give below that folder, and a folder with none gets no line. The same command on that folder lists exactly those files, as a whole list or again by folder. One level is printed whole, even when it's over the limit itself.
+- With no file to list it prints `seldon check: no files`. A `<dir>` that doesn't exist gets that same line, because a project may have no `docs/design/`.
+- Each of those exits 0. A path is quoted as a JSON string, so a quote mark, a control character or a line break in one stays escaped on its line. It opens no file and writes nothing.
+- When a folder inside `<dir>` can't be listed, for a reason other than not being there, the run goes on. After the list, or the no-files line, it prints `"<path>": cannot read (<code>)` for each, such as `"data": cannot read (EACCES)`, and exits 1. When `<dir>` itself can't be listed, that line is all it prints.
+- It exits 2 when the directory argument is missing, or is there and isn't a directory.
+
+It's no format check either. A project with `package.json`, `server.mjs`, `src/ledger.mjs`, `src/token.mjs`, `src/token.json`, a `.env`, a `certs/site.key` and Cadence's `.planning/` prints, with `--files .`:
+
+```
+file: "package.json"
+file: "server.mjs"
+file: "src/ledger.mjs"
+file: "src/token.mjs"
+```
 
 ## Examples
 
