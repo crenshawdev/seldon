@@ -30,7 +30,7 @@ const FULL = [
 const EQUAL = ['size', 'last-message', 'agent-result'];
 
 const NO_FINDINGS = 'The readiness check found nothing to fix.';
-const HANDOFF = 'To hand this design to Cadence, run:\n\n/cad-new-project --brief .planning/seldon';
+const HANDOFF = 'To hand this design to Cadence, run:\n\n/cad-agile --brief .planning/seldon';
 // One line of each kind, in SKILL.md's "The reply" forms.
 const FINDINGS = [
   'Requirement no epic names: CAT-01. Fixed by rerunning /seldon epics.',
@@ -382,6 +382,32 @@ test("each agent-result half passes a trace whose Agent result is the no-finding
 test('each agent-result half fails a trace whose Agent result holds a finding, though the last message says the no-findings line', () => {
   const trace = readinessTrace({ report: FINDINGS[0], summary: FINDINGS[0], last: `${NO_FINDINGS}\n\n${HANDOFF}` });
   for (const { file } of of('agent-result')) assert.equal(passes(load(file), trace), false, file);
+});
+
+const BUILT = "If Cadence has already built this design, there's nothing to hand off.";
+const UNCHECKED = 'The readiness check did not run: no agent tool here.\n\nThe design was not checked before this handoff.';
+const TOP = "Once Cadence has this design, delete brief.md, prd.md, spine.md and epics.md at the top of .planning/seldon/ or move them out.";
+const NAMED = 'Once Cadence has this design, delete .planning/seldon/repair-log/ or move it out of .planning/seldon/.';
+const LEAD = 'To hand this design to Cadence, run:';
+const ENDINGS = [
+  { file: 'evals/handoff-cadence/graders/ends-on-already-built.md', before: `${NO_FINDINGS}\n\n${TOP}`, folder: '.planning/seldon', after: `\n\n${BUILT}` },
+  { file: 'evals/handoff-named/graders/ends-on-named-command.md', before: `${NO_FINDINGS}\n\n${NAMED}`, folder: '.planning/seldon/repair-log', after: `\n\n${BUILT}` },
+  { file: 'evals/readiness-hand-off/graders/ends-on-new-project.md', before: TOP, folder: '.planning/seldon', after: '' },
+  { file: 'evals/readiness-not-run/graders/ends-on-unchecked-handoff.md', before: `${UNCHECKED}\n\n${TOP}`, folder: '.planning/seldon', after: '' },
+  { file: 'evals/resume-later/graders/ends-on-new-project.md', before: `${NO_FINDINGS}\n\n${TOP}`, folder: '.planning/seldon', after: '' },
+];
+
+// The second command goes above the right ending, where a grader that only reads the ending would miss it.
+test('each handoff ending grader passes the one command, plain or fenced, and fails a second command or none', async (t) => {
+  for (const { file, before, folder, after } of ENDINGS) {
+    const grader = load(file);
+    const command = `/cad-agile --brief ${folder}`;
+    const ending = (said, shown) => `${said}\n\n${LEAD}\n\n${shown}${after}`;
+    await t.test(`${file} passes it plain`, () => assert.equal(passes(grader, ending(before, command)), true));
+    await t.test(`${file} passes it fenced`, () => assert.equal(passes(grader, ending(before, `\`\`\`\n${command}\n\`\`\``)), true));
+    await t.test(`${file} fails a second command`, () => assert.equal(passes(grader, ending(`${before}\n\nOr run /cad-task instead.`, command)), false));
+    await t.test(`${file} fails no command`, () => assert.equal(passes(grader, `${before}\n\n${LEAD}${after}`), false));
+  }
 });
 
 // A recommendation reply in SKILL.md's shape, with the path line swapped for each form.
