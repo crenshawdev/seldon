@@ -5,6 +5,53 @@ All notable changes to Seldon are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
+### Added
+
+- **The settings entry that keeps Seldon to its one agent.** The README gives
+  a `permissions.deny` entry that stops Claude Code starting any agent type you
+  list, so only `seldon:readiness` is left. It applies to every session in that
+  project, and it blocks Cadence's own agents there too.
+
+### Changed
+
+- **The handoff is one command.** Every design goes to Cadence with
+  `/cad-agile --brief <folder>`, whether the project is new, on Cadence's agile
+  path or planned in phases. Cadence 6.0.0 removed `/cad-new-project` and
+  `/cad-phase`, which the old handoff still named for projects that weren't on
+  the agile path.
+- **New text over an existing design gets one question.** It names the design
+  that's there by its brief's title and asks whether this is new work or a
+  change to it. Reply with a folder name and Seldon starts a new design there
+  from the text you already gave. Say it's a change and it updates that
+  design's brief with that text. With several designs it names them all, and
+  you say which one changes. (#3)
+
+### Fixed
+
+- **Seldon works in a session without Glob and Grep.** It used to find its own
+  documents with those two tools, and had no permitted way to do it when they
+  weren't there. `lib/check.mjs --designs <dir>` now lists the designs, the
+  documents each one holds and each brief's title, and
+  `lib/check.mjs --files <dir>` lists a project's files and leaves secret files
+  out by name. When every file in a design folder is left out that way, Seldon
+  takes the folder for empty. (#10)
+- **A project started fresh on current Cadence is recognized.** Seldon reads
+  Cadence's marker in `.planning/records/state.json`, and a second design's
+  requirement IDs go past the ones already in Cadence's epics.
+- **A false exit code no longer stops a step.** Seldon goes by the line its
+  check prints. The eval sandbox reports exit code 1 on commands that worked,
+  which is what failed two of the 0.2.1 runs.
+
+### Testing
+
+The full eval suite hasn't been run on this release. 18 of the 64 cases were
+run as the changes landed, and each has a passing run on the code as it stood
+then. `which-design-answer` also had one real failure, where Seldon wrote the
+PRD without first naming the brief it was working from. It passed the next
+three runs with nothing changed.
+
 ## [0.2.1] - 2026-12-06
 
 ### Changed
@@ -106,5 +153,6 @@ prints the Cadence command that picks the design up. It also designs the next
 body of work in a project already under Cadence, in its own folder, and walks
 the documents built from a changed PRD again.
 
+[1.0.0]: https://github.com/crenshawdev/seldon/releases/tag/v1.0.0
 [0.2.1]: https://github.com/crenshawdev/seldon/releases/tag/v0.2.1
 [0.2.0]: https://github.com/crenshawdev/seldon/releases/tag/v0.2.0
