@@ -1429,8 +1429,8 @@ Done when. The tag never goes in an ID field or on a heading.
   earlier epic it builds on, or `None`.
 - A first draft numbers epics from E-01 upward in file order.
 
-**Citations.** `/cad-context` locks each epic's spine decisions for the phase
-built from it, so:
+**Citations.** Cadence plans and builds an epic with the spine decisions that
+epic cites and no others, so:
 
 - Every S- ID in the spine is cited by at least one epic.
 - Every epic cites every `design approach`, `stack` and `hosting` decision.
@@ -1511,10 +1511,10 @@ in the spine, and draw on those three files only. It carries no stamp line.
 
 **No decision of its own.** Every decision in the document is the spine's,
 cited by its S- ID. Add no decision, give nothing an ID of its own, and cite
-no S- ID that isn't a decision in `spine.md`. `/cad-context` locks only S-
-IDs, so a decision made here would be a second, unlocked source a planner
-could follow against the spine. Where expanding on a decision seems to need a
-new one, leave it out: a new decision goes in the spine, through
+no S- ID that isn't a decision in `spine.md`. Cadence takes its decisions
+from the spine and never reads `architecture.md`, so a decision made only
+here never reaches its plans or builds. Where expanding on a decision seems
+to need a new one, leave it out: a new decision goes in the spine, through
 `/seldon spine`.
 
 **What it leaves alone.** Never write or edit `spine.md`, `brief.md` or

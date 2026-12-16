@@ -197,7 +197,7 @@ Each epic carries six fields, each once and in this order. A field starts on a l
 
 - An item is a line in the field's value that starts with `- ` at column 0. An indented line continues the bullet above it and isn't an item.
 - Text on the label line is no item, so done-when never sits on its label line: one line can't hold the 2 items it needs.
-- It holds 2 to 5 items, the same 2 to 5 success criteria Cadence's `/cad-new-project` gives a phase.
+- It holds 2 to 5 items. The limit is Seldon's own, and Cadence carries the items over word for word.
 - Every epic is shippable on its own, so one item is the integrated item, in exactly these words:
 
 ```
@@ -229,8 +229,8 @@ The epics are the last link in the chain, so every ID in them leads somewhere, a
 - Every requirement an epic names is declared in `prd.md`, on a requirement bullet. An ID on the PRD's `Retired:` line is no requirement.
 - Every requirement `prd.md` declares, non-functional ones included, is on exactly one epic.
 - Every spine decision an epic cites is a decision in `spine.md`.
-- Every decision in `spine.md` is cited by at least one epic. Cadence's `/cad-context` locks an epic's cited decisions for the phase built from it, so a decision no epic cites is locked nowhere.
-- Every epic cites every `design approach`, `stack` and `hosting` decision, so every phase gets those locked.
+- Every decision in `spine.md` is cited by at least one epic. Cadence plans and builds an epic with the decisions that epic cites and no others, so a decision no epic cites reaches no plan or build.
+- Every epic cites every `design approach`, `stack` and `hosting` decision, so those reach every plan and build.
 
 The check holds all five, in the full check and in `--epics`. Each line names the epic, or the ID that was left out:
 
